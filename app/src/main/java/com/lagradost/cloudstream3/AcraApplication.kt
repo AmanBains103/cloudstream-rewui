@@ -5,20 +5,20 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.widget.Toast
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
+// import android.widget.Toast // Removed as Toast is a View system element
+// import androidx.fragment.app.Fragment // Removed
+// import androidx.fragment.app.FragmentActivity // Removed
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.lagradost.api.setContext
-import com.lagradost.cloudstream3.mvvm.normalSafeApiCall
-import com.lagradost.cloudstream3.mvvm.suspendSafeApiCall
+// import com.lagradost.cloudstream3.mvvm.normalSafeApiCall // Might be unused after Toast removal
+// import com.lagradost.cloudstream3.mvvm.suspendSafeApiCall // Might be unused
 import com.lagradost.cloudstream3.plugins.PluginManager
-import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
-import com.lagradost.cloudstream3.ui.settings.Globals.TV
-import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
-import com.lagradost.cloudstream3.utils.AppContextUtils.openBrowser
-import com.lagradost.cloudstream3.utils.Coroutines.runOnMainThread
+// import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR // Removed
+// import com.lagradost.cloudstream3.ui.settings.Globals.TV // Removed
+// import com.lagradost.cloudstream3.ui.settings.Globals.isLayout // Removed
+// import com.lagradost.cloudstream3.utils.AppContextUtils.openBrowser // Removed as functions are deleted
+// import com.lagradost.cloudstream3.utils.Coroutines.runOnMainThread // Might be unused after Toast removal
 import com.lagradost.cloudstream3.utils.DataStore.getKey
 import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
@@ -61,9 +61,9 @@ class CustomReportSender : ReportSender {
             }
         }
 
-        runOnMainThread { // to run it on main looper
+        /*runOnMainThread { // to run it on main looper
             normalSafeApiCall {
-                Toast.makeText(context, R.string.acra_report_toast, Toast.LENGTH_SHORT).show()
+                // Toast.makeText(context, R.string.acra_report_toast, Toast.LENGTH_SHORT).show() // Removed
             }
         }*/
     }
@@ -134,7 +134,7 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
             // removed this due to bug when starting the app, moved it to when it actually crashes
             //each plugin you chose above can be configured in a block like this:
-            /*toast {
+            /*toast { // Removed
                 text = getString(R.string.acra_report_toast)
                 //opening this block automatically enables the plugin.
             }*/
@@ -214,20 +214,6 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
             context?.removeKey(path)
         }
 
-        /**
-         * If fallbackWebview is true and a fragment is supplied then it will open a webview with the url if the browser fails.
-         * */
-        fun openBrowser(url: String, fallbackWebview: Boolean = false, fragment: Fragment? = null) {
-            context?.openBrowser(url, fallbackWebview, fragment)
-        }
-
-        /** Will fallback to webview if in TV layout */
-        fun openBrowser(url: String, activity: FragmentActivity?) {
-            openBrowser(
-                url,
-                isLayout(TV or EMULATOR),
-                activity?.supportFragmentManager?.fragments?.lastOrNull()
-            )
-        }
+        // openBrowser functions removed
     }
 }

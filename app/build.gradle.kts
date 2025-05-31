@@ -8,6 +8,7 @@ plugins {
     id("com.android.application")
     id("kotlin-android")
     id("org.jetbrains.dokka")
+    alias(libs.plugins.compose.compiler)
 }
 
 val javaTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
@@ -143,12 +144,26 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
     }
 
     namespace = "com.lagradost.cloudstream3"
+    // Remove composeOptions if they exist, as per new plugin usage
+    // composeOptions {
+    //     kotlinCompilerExtensionVersion = libs.versions.kotlinCompilerExtensionVersion.get()
+    // }
 }
 
 dependencies {
+    // Compose
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
@@ -159,16 +174,11 @@ dependencies {
 
     // Android Core & Lifecycle
     implementation(libs.core.ktx)
-    implementation(libs.appcompat)
-    implementation(libs.bundles.navigationKtx)
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
 
     // Design & UI
     implementation(libs.preference.ktx)
-    implementation(libs.material)
-    implementation(libs.constraintlayout)
-    implementation(libs.swiperefreshlayout)
 
     // Coil Image Loading
     implementation(libs.coil)
