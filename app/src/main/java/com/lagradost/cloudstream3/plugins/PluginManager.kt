@@ -28,7 +28,7 @@ import com.lagradost.cloudstream3.AutoDownloadMode
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainAPI.Companion.settingsForProvider
 // import com.lagradost.cloudstream3.MainActivity.Companion.afterPluginsLoadedEvent // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-import com.lagradost.cloudstream3.MainActivity // Ensure MainActivity is imported if used elsewhere
+// import com.lagradost.cloudstream3.MainActivity // Ensure MainActivity is imported if used elsewhere // Not used anymore
 import com.lagradost.cloudstream3.PROVIDER_STATUS_DOWN
 import com.lagradost.cloudstream3.PROVIDER_STATUS_OK
 import com.lagradost.cloudstream3.R
@@ -262,7 +262,7 @@ object PluginManager {
         // Load all plugins as fast as possible!
         _DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
         // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-        // afterPluginsLoadedEvent.invoke(false)
+        // // afterPluginsLoadedEvent.invoke(false)
 
         val urls = (AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES
@@ -317,7 +317,7 @@ object PluginManager {
         // ioSafe {
         loadedOnlinePlugins = true
         // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-        // afterPluginsLoadedEvent.invoke(false)
+        // // afterPluginsLoadedEvent.invoke(false)
         // }
 
         Log.i(TAG, "Plugin update done!")
@@ -418,7 +418,7 @@ object PluginManager {
 
         // ioSafe {
         // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-        // afterPluginsLoadedEvent.invoke(false)
+        // // afterPluginsLoadedEvent.invoke(false)
         // }
 
         Log.i(TAG, "Plugin download done!")
@@ -522,7 +522,7 @@ object PluginManager {
 
         loadedLocalPlugins = true
         // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-        // afterPluginsLoadedEvent.invoke(forceReload)
+        // // afterPluginsLoadedEvent.invoke(forceReload)
     }
 
     /**
@@ -767,7 +767,7 @@ object PluginManager {
 
         _DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
         // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-        // afterPluginsLoadedEvent.invoke(false)
+        // // afterPluginsLoadedEvent.invoke(false)
 
         val urls = (AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()) + PREBUILT_REPOSITORIES
         val onlinePlugins = urls.toList().apmap {
@@ -813,7 +813,7 @@ object PluginManager {
 
         loadedOnlinePlugins = true
         // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
-        // afterPluginsLoadedEvent.invoke(false)
+        // // afterPluginsLoadedEvent.invoke(false)
 
         Log.i("PluginManager", "Plugin update done!")
     }
