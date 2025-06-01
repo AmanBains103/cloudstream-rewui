@@ -12,7 +12,6 @@ import androidx.core.content.FileProvider
 import androidx.preference.PreferenceManager
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
-// import com.lagradost.cloudstream3.CommonActivity.showToast // Replaced with direct Toast.makeText
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
@@ -25,7 +24,6 @@ import java.io.File
 import android.text.TextUtils
 import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit
 import com.lagradost.cloudstream3.services.PackageInstallerService
-// import com.lagradost.cloudstream3.utils.AppContextUtils.setDefaultFocus // AppContextUtils not found
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
