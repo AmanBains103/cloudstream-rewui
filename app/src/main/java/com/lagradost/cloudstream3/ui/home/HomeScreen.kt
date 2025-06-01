@@ -180,7 +180,7 @@ fun HomeScreen(
                                                 modifier = Modifier
                                                     .height(150.dp)
                                                     .fillMaxWidth()
-                                                    .background(Color.Gray) // Placeholder color
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant) // Changed background
                                                     .testTag("ContentItem_Image_${contentItem.id}")
                                                     .semantics { contentDescription = "Poster for ${contentItem.title}" }, // Added content description
                                                 contentAlignment = Alignment.Center
@@ -188,7 +188,7 @@ fun HomeScreen(
                                                 Text(
                                                     // Ensure posterUrl is not null, provide fallback
                                                     text = "Img: ${contentItem.posterUrl?.takeLast(10) ?: "N/A"}",
-                                                    color = Color.White,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant, // Changed text color
                                                     style = MaterialTheme.typography.bodySmall
                                                 )
                                             }
