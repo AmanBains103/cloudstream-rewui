@@ -190,7 +190,11 @@ dependencies {
 
     // Coil Image Loading
     implementation(libs.coil)
+    implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+
+    // Compose Material Icons
+    implementation(libs.compose.material.icons.extended)
 
     // Media 3 (ExoPlayer)
     implementation(libs.bundles.media3)
