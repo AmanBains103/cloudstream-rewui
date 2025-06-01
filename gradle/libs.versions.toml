@@ -1,38 +1,48 @@
 [versions]
+# Core Build and Language Versions
+kotlin = "2.0.0"
+androidGradlePlugin = "8.10.1"
+composeBom = "2024.06.00"
+# SDK Versions
+compileSdk = "35"
+minSdk = "26" # Updated from 21 as per plan for app/library consistency
+targetSdk = "35"
+jvmTarget = "17" # Updated from 1.8
+
+# Compose specific versions (managed by BOM or explicit)
+activityCompose = "1.10.1" # Updated
+lifecycleViewmodelCompose = "2.8.5" # Updated
+
+# Existing library versions (to be reviewed later, kept for now)
 acraCore = "5.12.0"
-navigationCompose = "2.7.7"
+navigationCompose = "2.7.7" # Likely needs BOM alignment or removal if covered
 appcompat = "1.7.0"
 biometric = "1.4.0-alpha03"
 buildkonfigGradlePlugin = "0.15.2"
-coil = "3.1.0"
+coil = "3.1.0" # coil-kt.coil3
 colorpicker = "1.1.0"
 conscryptAndroid = "2.5.2"
 constraintlayout = "2.2.1"
 coreKtx = "1.16.0"
 desugar_jdk_libs_nio = "2.1.5"
-dokkaGradlePlugin = "2.0.0"
+dokkaGradlePlugin = "2.0.0" # Kotlin version alignment might be needed
 espressoCore = "3.6.1"
 fuzzywuzzy = "1.4.0"
-gradle = "8.9.2"
 jacksonModuleKotlin = "2.13.1"
 json = "20250107"
 junit = "4.13.2"
 junitKtx = "1.2.1"
 junitVersion = "1.2.1"
 juniversalchardet = "2.5.0"
-kotlinGradlePluginVersion = "2.1.10"
-# kotlinCompilerExtensionVersion = "1.5.1" # Ensure this or similar is removed if present
-compose-compiler = "1.5.10" # Updated compose compiler version
-compose-foundation = "1.6.7" # Added
-compose-runtime = "1.6.7" # Added
-androidx-compose-ui = "1.6.7" # Added
-androidx-compose-material3 = "1.2.1" # Added
-androidx-compose-ui-tooling-preview = "1.6.7" # Added
-kotlinxCoroutinesCore = "1.10.1"
+kotlinxCoroutinesCore = "1.10.1" # Consider BOM for Kotlinx
 lifecycleLivedataKtx = "2.8.7"
 lifecycleViewmodelKtx = "2.8.7"
+
+material = "1.12.0" # This is Material 1.x, will be replaced by Compose Material 3
+
+
 media3 = "1.6.1"
-navigationKtx = "2.8.9"
+navigationKtx = "2.8.9" # For Fragment-based navigation
 newpipeextractor = "v0.24.6"
 nextlibMedia3 = "0.8.4"
 nicehttp = "0.4.13"
@@ -42,6 +52,7 @@ preferenceKtx = "1.2.1"
 previewseekbarMedia3 = "1.1.1.0"
 qrcodeKotlin = "4.3.0"
 rhino = "1.8.0"
+quickjs = "0.9.2" # Explicit version, check for updates if necessary
 safefile = "0.0.8"
 shimmer = "0.5.0"
 swiperefreshlayout = "1.1.0"
@@ -51,27 +62,25 @@ tvprovider = "1.0.0"
 video = "1.0.0"
 workRuntime = "2.10.0"
 workRuntimeKtx = "2.10.0"
-
-jvmTarget = "1.8"
-minSdk = "21"
-compileSdk = "35"
-targetSdk = "35"
-# composeBom = "2023.08.00" # Removed as we are defining versions explicitly
-activityCompose = "1.7.0"
-lifecycleViewmodelCompose = "2.6.2"
+androidTestCoreVersion = "1.5.0" # Renamed version ref for clarity
 
 
 [libraries]
-androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
-# androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" } # Removed
-androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "androidx-compose-ui" }
-androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" } # Assuming this can stay on BOM or needs its own version if used
-androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "androidx-compose-ui-tooling-preview" }
-androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "compose-foundation" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "androidx-compose-material3" }
-androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "compose-runtime" }
+# AndroidX & Google Libraries (migrated or BOM managed)
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" } # BOM managed
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" } # For debug builds, BOM managed
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" } # Keep for Compose navigation
+
+# Kept existing libraries (versions might need review)
 acra-core = { module = "ch.acra:acra-core", version.ref = "acraCore" }
 acra-toast = { module = "ch.acra:acra-toast", version.ref = "acraCore" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
@@ -82,16 +91,12 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 colorpicker = { module = "com.jaredrummler:colorpicker", version.ref = "colorpicker" }
 conscrypt-android = { module = "org.conscrypt:conscrypt-android", version.ref = "conscryptAndroid" }
 constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
-core = { module = "androidx.test:core" }
-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+coreKtx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 desugar_jdk_libs_nio = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugar_jdk_libs_nio" }
-dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokkaGradlePlugin" }
 espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espressoCore" }
 ext-junit = { module = "androidx.test.ext:junit", version.ref = "junitVersion" }
 fuzzywuzzy = { module = "me.xdrop:fuzzywuzzy", version.ref = "fuzzywuzzy" }
-gradle = { module = "com.android.tools.build:gradle", version.ref = "gradle" }
 jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jacksonModuleKotlin" }
-jetbrains-kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlinGradlePluginVersion" }
 json = { module = "org.json:json", version.ref = "json" }
 junit = { module = "junit:junit", version.ref = "junit" }
 junit-ktx = { module = "androidx.test.ext:junit-ktx", version.ref = "junitKtx" }
@@ -119,7 +124,7 @@ preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = 
 previewseekbar-media3 = { module = "com.github.rubensousa:previewseekbar-media3", version.ref = "previewseekbarMedia3" }
 qrcode-kotlin = { module = "io.github.g0dkar:qrcode-kotlin", version.ref = "qrcodeKotlin" }
 rhino = { module = "org.mozilla:rhino", version.ref = "rhino" }
-quickjs = { module = "app.cash.quickjs:quickjs-android", version = "0.9.2" }
+quickjs = { module = "app.cash.quickjs:quickjs-android", version.ref = "quickjs"}
 safefile = { module = "com.github.LagradOst:SafeFile", version.ref = "safefile" }
 shimmer = { module = "com.facebook.shimmer:shimmer", version.ref = "shimmer" }
 swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version.ref = "swiperefreshlayout" }
@@ -130,10 +135,22 @@ video = { module = "com.google.android.mediahome:video", version.ref = "video" }
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "workRuntime" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
 
+# Test libraries
+# androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" } # Old name
+androidTestCore = { module = "androidx.test:core", version.ref = "androidTestCoreVersion" } # New, simpler alias
+
 [plugins]
-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinGradlePluginVersion" } # maps to kotlin = "2.1.10"
+android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
+android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+org-jetbrains-kotlin-plugin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokkaGradlePlugin" }
+buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfigGradlePlugin" }
 
 [bundles]
 media3 = ["media3-cast", "media3-common", "media3-datasource-okhttp", "media3-exoplayer", "media3-exoplayer-dash", "media3-exoplayer-hls", "media3-session", "media3-ui"]
 nextlibMedia3 = ["nextlib-media3ext", "nextlib-mediainfo"]
 navigationKtx = ["navigation-ui-ktx", "navigation-fragment-ktx"]
+androidx-compose-impl = ["androidx-compose-material3", "androidx-compose-ui", "androidx-compose-foundation", "androidx-compose-ui-tooling-preview"]
+androidx-compose-debug = ["androidx-compose-ui-tooling"]
+androidx-compose-runtime-deps = ["androidx-activity-compose", "androidx-lifecycle-viewmodel-compose"]

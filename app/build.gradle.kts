@@ -5,13 +5,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
-    id("com.android.application")
-    id("kotlin-android")
-    id("org.jetbrains.dokka")
-    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
 }
 
-val javaTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
 val tmpFilePath = System.getProperty("user.home") + "/work/_temp/keystore/"
 val prereleaseStoreFile: File? = File(tmpFilePath).listFiles()?.first()
 
@@ -41,9 +40,10 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
-    viewBinding {
-        enable = true
-    }
+    // viewBinding was removed as per migration plan
+    // viewBinding {
+    //     enable = true
+    // }
 
     signingConfigs {
         if (prereleaseStoreFile != null) {
@@ -133,8 +133,12 @@ android {
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.toVersion(javaTarget.target)
-        targetCompatibility = JavaVersion.toVersion(javaTarget.target)
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = libs.versions.jvmTarget.get()
     }
 
     lint {
@@ -150,31 +154,34 @@ android {
     namespace = "com.lagradost.cloudstream3"
     // Remove composeOptions if they exist, as per new plugin usage
     // composeOptions {
-    //     kotlinCompilerExtensionVersion = libs.versions.kotlinCompilerExtensionVersion.get()
+    //     kotlinCompilerExtensionVersion = libs.versions.kotlinCompilerExtensionVersion.get() // This property was removed from libs.versions.toml
     // }
 }
 
 dependencies {
+    implementation(platform(libs.androidx.compose.bom))
     // Compose
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    // TODO: Accompanist navigation animation is old, consider alternatives or remove.
     implementation("com.google.accompanist:accompanist-navigation-animation:0.32.0")
 
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
-    androidTestImplementation(libs.core)
+    androidTestImplementation(libs.androidTestCore) // Using new simpler alias
     implementation(libs.junit.ktx)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
 
     // Android Core & Lifecycle
-    implementation(libs.core.ktx)
+    implementation(libs.coreKtx) // Updated alias
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
 
@@ -187,11 +194,13 @@ dependencies {
 
     // Media 3 (ExoPlayer)
     implementation(libs.bundles.media3)
-    implementation(libs.video)
-    implementation("androidx.media3:media3-exoplayer:1.1.1")
-    implementation("androidx.media3:media3-ui:1.1.1")
+    // implementation(libs.video) // libs.video was "com.google.android.mediahome:video", version = "1.0.0" - check if still needed or covered by media3
+    // The explicit media3 dependencies below are covered by the media3 bundle using versions from libs.versions.toml
+    // implementation("androidx.media3:media3-exoplayer:1.1.1")
+    // implementation("androidx.media3:media3-ui:1.1.1")
 
     // Cast
+    // TODO: Check for a newer version or if it's managed by a BOM.
     implementation("com.google.android.gms:play-services-cast-framework:21.3.0")
 
     // PlayBack
@@ -285,7 +294,7 @@ tasks.register<Jar>("makeJar") {
 
 tasks.withType<KotlinJvmCompile> {
     compilerOptions {
-        jvmTarget.set(javaTarget)
+        // jvmTarget is now set in android.kotlinOptions
         freeCompilerArgs.add("-Xjvm-default=all-compatibility")
     }
 }
