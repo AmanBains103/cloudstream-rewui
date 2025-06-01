@@ -170,9 +170,10 @@ object BackupUtils {
         var fileStream: OutputStream? = null
         var printStream: PrintWriter? = null
         try {
-            if (!context.checkWrite()) {
+            // Corrected calls to UIHelper methods
+            if (context.getActivity()?.let { UIHelper.checkWrite(it) } != true) {
                 Toast.makeText(context, R.string.backup_failed, Toast.LENGTH_LONG).show()
-                context.getActivity()?.requestRW()
+                context.getActivity()?.let { UIHelper.requestRW(it, 0) } // Added dummy request code 0
                 return@ioSafe
             }
 

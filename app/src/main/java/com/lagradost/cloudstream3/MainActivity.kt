@@ -29,34 +29,46 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage // Added for Coil image loading
 import com.google.accompanist.navigation.animation.rememberAnimatedNavController
 import com.google.android.gms.cast.framework.CastContext
-import com.google.android.gms.cast.framework.CastSession
+// Removed CastSession import as CastHelper manages session details internally.
+// import com.google.android.gms.cast.framework.CastSession
 import com.lagradost.cloudstream3.ui.AppNavigation
 import com.lagradost.cloudstream3.ui.bottomNavItems
 import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
-import com.lagradost.cloudstream3.utils.CastSessionManagerListener
+import com.lagradost.cloudstream3.utils.CastHelper
 
 
 class MainActivity : ComponentActivity() {
-    private lateinit var castContext: CastContext
-    private val sessionManagerListener = CastSessionManagerListener()
+    // private lateinit var castContext: CastContext // Managed by CastHelper
+    // private val sessionManagerListener = CastSessionManagerListener() // Replaced by CastHelper
+    private lateinit var castHelper: CastHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        castContext = CastContext.getSharedInstance(this)
+        // castContext = CastContext.getSharedInstance(this) // CastHelper will get its own instance
+        castHelper = CastHelper(this) // Initialize CastHelper
+
         setContent {
-            CloudstreamApp()
+            CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // It's important that CastSession::class.java is passed here
-        castContext.sessionManager.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
-    }
+    // onResume and onPause are no longer needed for direct listener management, CastHelper handles it.
+    // override fun onResume() {
+    //     super.onResume()
+    //     // It's important that CastSession::class.java is passed here
+    //     // castContext.sessionManager.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
+    // }
 
-    override fun onPause() {
-        super.onPause()
-        castContext.sessionManager.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+    // override fun onPause() {
+    //     super.onPause()
+    //     // castContext.sessionManager.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+    // }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::castHelper.isInitialized) {
+            castHelper.onCleared() // Clean up CastHelper resources
+        }
     }
 
     // Example of handling configuration changes if specific non-Compose logic is needed.
@@ -71,10 +83,14 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CloudstreamApp() {
+// Updated CloudstreamApp to accept CastHelper, though it might not directly use it here.
+// This is more for showing how it could be passed down if UI elements need cast status.
+fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional for previews
     CloudstreamTheme {
         val navController = rememberAnimatedNavController()
 
+        // Example: Collect cast status if your UI needs to react to it
+        // val castStatus by castHelper?.castStatus?.collectAsStateWithLifecycle() ?: mutableStateOf(CastStatus())
 
         Scaffold(
             topBar = {
@@ -120,5 +136,7 @@ fun CloudstreamApp() {
 @Preview(showBackground = true)
 @Composable
 fun DefaultPreview() {
-    CloudstreamApp()
+    // Pass null or a mock CastHelper if needed for preview,
+    // or adjust CloudstreamApp to handle null castHelper for previews.
+    CloudstreamApp(null)
 }
