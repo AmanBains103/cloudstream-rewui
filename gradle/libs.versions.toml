@@ -1,7 +1,7 @@
 [versions]
 # Core Build and Language Versions
 kotlin = "2.0.0"
-androidGradlePlugin = "8.4.0"
+androidGradlePlugin = "8.10.1"
 composeBom = "2024.06.00"
 # SDK Versions
 compileSdk = "35"
@@ -12,6 +12,7 @@ jvmTarget = "17" # Updated from 1.8
 # Compose specific versions (managed by BOM or explicit)
 activityCompose = "1.10.1" # Updated
 lifecycleViewmodelCompose = "2.8.5" # Updated
+navigationCompose = "2.7.7" # Added for explicit versioning
 
 # Existing library versions (to be reviewed later, kept for now)
 acraCore = "5.12.0"
@@ -86,7 +87,7 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
-androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose" } # Keep for Compose navigation, version from BOM
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 
 # Kept existing libraries (versions might need review)
 acra-core = { module = "ch.acra:acra-core", version.ref = "acraCore" }
