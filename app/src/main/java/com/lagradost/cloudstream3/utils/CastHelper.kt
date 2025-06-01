@@ -1,0 +1,105 @@
+package com.lagradost.cloudstream3.utils
+
+import android.content.Context
+import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.SessionManager
+import com.google.android.gms.cast.framework.SessionManagerListener
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class CastStatus(
+    val isConnected: Boolean = false,
+    val deviceName: String? = null
+)
+
+class CastHelper(private val context: Context) {
+
+    private var castContext: CastContext? = null
+    private var sessionManager: SessionManager? = null
+    private var castSession: CastSession? = null
+
+    private val _castStatus = MutableStateFlow(CastStatus())
+    val castStatus: StateFlow<CastStatus> = _castStatus.asStateFlow()
+
+    private val sessionManagerListener = object : SessionManagerListener<CastSession> {
+        override fun onSessionEnded(session: CastSession, error: Int) {
+            onDisconnected()
+        }
+
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
+            onConnected(session)
+        }
+
+        override fun onSessionResumeFailed(session: CastSession, error: Int) {
+            onDisconnected()
+        }
+
+        override fun onSessionStarted(session: CastSession, sessionId: String) {
+            onConnected(session)
+        }
+
+        override fun onSessionStartFailed(session: CastSession, error: Int) {
+            onDisconnected()
+        }
+
+        override fun onSessionStarting(session: CastSession) {
+            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice.friendlyName)
+        }
+
+        override fun onSessionSuspended(session: CastSession, reason: Int) {
+            onDisconnected() // Treat suspension as disconnection for simplicity for now
+        }
+
+        override fun onSessionEnding(session: CastSession) {}
+        override fun onSessionResuming(session: CastSession, sessionId: String) {
+            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice.friendlyName)
+        }
+    }
+
+    init {
+        try {
+            // Initialize CastContext lazily or ensure it's called on the main thread.
+            // For now, assuming it's safe here or handled by the SDK.
+            castContext = CastContext.getSharedInstance(context.applicationContext)
+            sessionManager = castContext?.sessionManager
+            castSession = sessionManager?.currentCastSession
+            sessionManager?.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
+            updateCastStatus()
+        } catch (e: Exception) {
+            // Handle CastContext initialization errors, e.g., Google Play services not available
+            _castStatus.value = CastStatus(isConnected = false, deviceName = "Error initializing Cast")
+        }
+    }
+
+    private fun onConnected(session: CastSession) {
+        castSession = session
+        _castStatus.value = CastStatus(isConnected = true, deviceName = session.castDevice.friendlyName)
+    }
+
+    private fun onDisconnected() {
+        castSession = null
+        _castStatus.value = CastStatus(isConnected = false, deviceName = null)
+    }
+
+    private fun updateCastStatus() {
+        if (castSession != null && castSession!!.isConnected) {
+            onConnected(castSession!!)
+        } else {
+            onDisconnected()
+        }
+    }
+
+    fun getCastContext(): CastContext? = castContext
+
+    fun getCastSession(): CastSession? = castSession
+
+    // Call this when the lifecycle of the component using CastHelper ends
+    fun onCleared() {
+        sessionManager?.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+        castSession = null
+        sessionManager = null
+        castContext = null
+    }
+}

@@ -2,8 +2,13 @@ package com.oxygenupdater.ui.search
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.oxygenupdater.ui.theme.AppTheme
 import kotlinx.coroutines.delay // Ensure this import is present
@@ -45,6 +53,7 @@ internal fun filterSearchResults(
 @Composable
 fun SearchScreen() {
     AppTheme {
+        val haptic = LocalHapticFeedback.current
         Column(modifier = Modifier.fillMaxSize()) {
             var searchQuery by remember { mutableStateOf("") }
             var debouncedQuery by remember { mutableStateOf("") }
@@ -83,7 +92,14 @@ fun SearchScreen() {
                 onValueChange = { searchQuery = it },
                 label = { Text("Search") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search Icon") },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .onFocusChanged {
+                        if (it.isFocused) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    },
                 singleLine = true
             )
 
@@ -100,7 +116,14 @@ fun SearchScreen() {
                         text = "No results found for \"$debouncedQuery\"",
                         modifier = Modifier.padding(16.dp)
                     )
-                } else if (filteredItems.isNotEmpty()) {
+                }
+
+                // AnimatedVisibility will handle the appearance/disappearance of the list
+                AnimatedVisibility(
+                    visible = filteredItems.isNotEmpty(),
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                     ) {
@@ -108,9 +131,12 @@ fun SearchScreen() {
                             SearchResultListItem(
                                 item = item,
                                 onItemClick = { clickedItem ->
+                                    // Placeholder for item click action
                                     println("Clicked on item: ${clickedItem.title}")
                                 }
                             )
+                            // Add spacing between items
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }

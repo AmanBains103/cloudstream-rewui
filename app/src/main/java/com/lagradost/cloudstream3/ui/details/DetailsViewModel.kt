@@ -1,5 +1,6 @@
 package com.lagradost.cloudstream3.ui.details
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class Episode(
@@ -38,7 +40,8 @@ data class DetailsScreenState(
     val isLoading: Boolean = true,
     val details: ContentDetails? = null,
     val selectedSeasonNumber: Int = 1,
-    val error: String? = null
+    val error: String? = null,
+    val isWatchlisted: Boolean = false // New state for watchlist
 )
 
 class DetailsViewModel(
@@ -51,15 +54,17 @@ class DetailsViewModel(
 
     init {
         loadContentDetails(itemId)
+        // Simulate initial watchlist state
+        _uiState.update { it.copy(isWatchlisted = (itemId.hashCode() % 3 == 0)) }
     }
 
     private fun loadContentDetails(id: String) {
         viewModelScope.launch {
-            _uiState.value = DetailsScreenState(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             delay(1000) // Simulate network
 
             if (id == "unknown" || id.contains("error")) {
-                _uiState.value = _uiState.value.copy(isLoading = false, error = "Failed to load details for ID: $id")
+                _uiState.update { it.copy(isLoading = false, error = "Failed to load details for ID: $id") }
             } else {
                 val isTvShow = id.startsWith("tv") || id.startsWith("continue") || id.startsWith("searchResult") && (id.hashCode() % 2 == 0) // Mock TV show
                 val seasonsData = if (isTvShow) {
@@ -88,13 +93,46 @@ class DetailsViewModel(
                     seasons = seasonsData,
                     recommendations = (1..5).map { ContentItem("rec$it", "Recommended Item $it", "https://example.com/rec_poster.jpg") }
                 )
-                _uiState.value = _uiState.value.copy(isLoading = false, details = details, selectedSeasonNumber = seasonsData?.firstOrNull()?.seasonNumber ?: 1)
+                _uiState.update { it.copy(isLoading = false, details = details, selectedSeasonNumber = seasonsData?.firstOrNull()?.seasonNumber ?: 1) }
             }
         }
     }
 
     fun selectSeason(seasonNumber: Int) {
-        _uiState.value = _uiState.value.copy(selectedSeasonNumber = seasonNumber)
+        _uiState.update { it.copy(selectedSeasonNumber = seasonNumber) }
+    }
+
+    fun playEpisode(episodeId: String, episodeTitle: String?) {
+        // In a real app, this would navigate to the player or start playback.
+        // For now, just log the action.
+        Log.d("DetailsViewModel", "Attempting to play episode: ID = $episodeId, Title = $episodeTitle")
+        // Potentially update some UI state if needed, e.g., marking episode as watched or currently playing.
+    }
+
+    fun playFirstEpisode() {
+        val details = _uiState.value.details ?: return
+        val episodeToPlay = if (details.seasons.isNullOrEmpty()) {
+            // It's a movie or single content, "play" the main item
+            null // Or handle movie playback differently
+        } else {
+            details.seasons.firstOrNull()?.episodes?.firstOrNull()
+        }
+
+        if(episodeToPlay != null) {
+            playEpisode(episodeToPlay.id, episodeToPlay.title)
+        } else if (details.seasons.isNullOrEmpty()) {
+            // This is a movie, play the movie itself
+             Log.d("DetailsViewModel", "Attempting to play movie: ${details.item.name}")
+        } else {
+            Log.d("DetailsViewModel", "No episode found to play as first episode.")
+        }
+    }
+
+    fun toggleWatchlist() {
+        val currentStatus = _uiState.value.isWatchlisted
+        _uiState.update { it.copy(isWatchlisted = !currentStatus) }
+        Log.d("DetailsViewModel", "Toggled watchlist. New status: ${!currentStatus} for item: ${itemId}")
+        // In a real app, this would also involve making a network request or updating a local database.
     }
 
     fun refresh() {

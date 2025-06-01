@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.oxygenupdater.ui.theme.AppShapes
 
 private val LightColorScheme = lightColorScheme(
     primary = LightPrimary,
@@ -50,7 +51,11 @@ fun AppTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = AppTypography,
+
         shapes = Shapes,
+
+        shapes = AppShapes,
+
         content = content
     )
 }
