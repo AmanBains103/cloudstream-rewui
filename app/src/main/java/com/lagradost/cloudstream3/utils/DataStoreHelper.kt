@@ -10,7 +10,7 @@ import com.lagradost.cloudstream3.AcraApplication.Companion.getKeys
 import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
 import com.lagradost.cloudstream3.AcraApplication.Companion.removeKeys
 import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
-import com.lagradost.cloudstream3.CommonActivity.showToast
+import android.widget.Toast // Added for showToast
 import com.lagradost.cloudstream3.DubStatus
 import com.lagradost.cloudstream3.EpisodeResponse
 import com.lagradost.cloudstream3.MainActivity
@@ -25,7 +25,7 @@ import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.ui.result.EpisodeSortType
 import com.lagradost.cloudstream3.ui.result.VideoWatchState
-import com.lagradost.cloudstream3.utils.AppContextUtils.filterProviderByPreferredMedia
+// import com.lagradost.cloudstream3.utils.AppContextUtils.filterProviderByPreferredMedia // AppContextUtils not found
 import java.util.Calendar
 import java.util.Date
 import java.util.GregorianCalendar
@@ -62,7 +62,7 @@ class UserPreferenceDelegate<T : Any>(
         t: T?
     ) {
         if (t == null) {
-            removeKey(realKey)
+            AcraApplication.removeKey(realKey)
         } else {
             AcraApplication.setKeyClass(realKey, t)
         }
@@ -97,8 +97,10 @@ object DataStoreHelper {
     var searchPreferenceProviders : List<String>
         get() {
             val ret = searchPreferenceProvidersStrings
-            return ret.ifEmpty {
-                context?.filterProviderByPreferredMedia()?.map { it.name } ?: emptyList()
+            return if (ret.isNotEmpty()) ret else {
+                // TODO: Re-implement logic for default providers if necessary,
+                // as AppContextUtils.filterProviderByPreferredMedia is unavailable.
+                emptyList()
             }
         } set(value) {
             searchPreferenceProvidersStrings = value
@@ -164,13 +166,13 @@ object DataStoreHelper {
      * Setting this does not automatically reload the homepage.
      */
     var currentHomePage: String?
-        get() = getKey("$currentAccount/$USER_SELECTED_HOMEPAGE_API")
+        get() = AcraApplication.getKey("$currentAccount/$USER_SELECTED_HOMEPAGE_API")
         set(value) {
             val key = "$currentAccount/$USER_SELECTED_HOMEPAGE_API"
             if (value == null) {
-                removeKey(key)
+                AcraApplication.removeKey(key)
             } else {
-                setKey(key, value)
+                AcraApplication.setKey(key, value)
             }
         }
 
@@ -178,7 +180,8 @@ object DataStoreHelper {
         val homepage = currentHomePage
 
         selectedKeyIndex = account.keyIndex
-        showToast(context?.getString(R.string.logged_account, account.name) ?: account.name)
+        val message = AcraApplication.context?.getString(R.string.logged_account, account.name) ?: account.name
+        AcraApplication.context?.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() }
         MainActivity.bookmarksUpdatedEvent(true)
         MainActivity.reloadLibraryEvent(true)
         val oldAccount = accounts.find { it.keyIndex == account.keyIndex }
@@ -371,40 +374,40 @@ object DataStoreHelper {
 
     fun getAllWatchStateIds(): List<Int>? {
         val folder = "$currentAccount/$RESULT_WATCH_STATE"
-        return getKeys(folder)?.mapNotNull {
+        return AcraApplication.getKeys(folder)?.mapNotNull {
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     fun deleteAllResumeStateIds() {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING"
-        removeKeys(folder)
+        AcraApplication.removeKeys(folder)
     }
 
     fun deleteBookmarkedData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_WATCH_STATE", id.toString())
-        removeKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString())
+        AcraApplication.removeKey("$currentAccount/$RESULT_WATCH_STATE", id.toString())
+        AcraApplication.removeKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString())
     }
 
     fun getAllResumeStateIds(): List<Int>? {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING"
-        return getKeys(folder)?.mapNotNull {
+        return AcraApplication.getKeys(folder)?.mapNotNull {
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     private fun getAllResumeStateIdsOld(): List<Int>? {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING_OLD"
-        return getKeys(folder)?.mapNotNull {
+        return AcraApplication.getKeys(folder)?.mapNotNull {
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     fun migrateResumeWatching() {
-        // if (getKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) {
-        setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true)
+        // if (AcraApplication.getKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) {
+        AcraApplication.setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true)
         getAllResumeStateIdsOld()?.forEach { id ->
             getLastWatchedOld(id)?.let {
                 setLastWatched(
@@ -430,7 +433,7 @@ object DataStoreHelper {
         updateTime: Long? = null,
     ) {
         if (parentId == null) return
-        setKey(
+        AcraApplication.setKey(
             "$currentAccount/$RESULT_RESUME_WATCHING",
             parentId.toString(),
             VideoDownloadHelper.ResumeWatching(
@@ -446,17 +449,17 @@ object DataStoreHelper {
 
     private fun removeLastWatchedOld(parentId: Int?) {
         if (parentId == null) return
-        removeKey("$currentAccount/$RESULT_RESUME_WATCHING_OLD", parentId.toString())
+        AcraApplication.removeKey("$currentAccount/$RESULT_RESUME_WATCHING_OLD", parentId.toString())
     }
 
     fun removeLastWatched(parentId: Int?) {
         if (parentId == null) return
-        removeKey("$currentAccount/$RESULT_RESUME_WATCHING", parentId.toString())
+        AcraApplication.removeKey("$currentAccount/$RESULT_RESUME_WATCHING", parentId.toString())
     }
 
     fun getLastWatched(id: Int?): VideoDownloadHelper.ResumeWatching? {
         if (id == null) return null
-        return getKey(
+        return AcraApplication.getKey(
             "$currentAccount/$RESULT_RESUME_WATCHING",
             id.toString(),
         )
@@ -464,7 +467,7 @@ object DataStoreHelper {
 
     private fun getLastWatchedOld(id: Int?): VideoDownloadHelper.ResumeWatching? {
         if (id == null) return null
-        return getKey(
+        return AcraApplication.getKey(
             "$currentAccount/$RESULT_RESUME_WATCHING_OLD",
             id.toString(),
         )
@@ -472,31 +475,31 @@ object DataStoreHelper {
 
     fun setBookmarkedData(id: Int?, data: BookmarkedData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString(), data)
+        AcraApplication.setKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString(), data)
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getBookmarkedData(id: Int?): BookmarkedData? {
         if (id == null) return null
-        return getKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString())
+        return AcraApplication.getKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString())
     }
 
     fun getAllBookmarkedData(): List<BookmarkedData> {
-        return getKeys("$currentAccount/$RESULT_WATCH_STATE_DATA")?.mapNotNull {
-            getKey(it)
+        return AcraApplication.getKeys("$currentAccount/$RESULT_WATCH_STATE_DATA")?.mapNotNull {
+            AcraApplication.getKey(it)
         } ?: emptyList()
     }
 
     fun getAllSubscriptions(): List<SubscribedData> {
-        return getKeys("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA")?.mapNotNull {
-            getKey(it)
+        return AcraApplication.getKeys("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA")?.mapNotNull {
+            AcraApplication.getKey(it)
         } ?: emptyList()
     }
 
     fun removeSubscribedData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString())
+        AcraApplication.removeKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString())
     }
 
     /**
@@ -508,57 +511,57 @@ object DataStoreHelper {
             latestUpdatedTime = unixTimeMS,
             lastSeenEpisodeCount = episodeResponse.getLatestEpisodes()
         )
-        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), newData)
+        AcraApplication.setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), newData)
     }
 
     fun setSubscribedData(id: Int?, data: SubscribedData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), data)
+        AcraApplication.setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), data)
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getSubscribedData(id: Int?): SubscribedData? {
         if (id == null) return null
-        return getKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString())
+        return AcraApplication.getKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString())
     }
 
     fun getAllFavorites(): List<FavoritesData> {
-        return getKeys("$currentAccount/$RESULT_FAVORITES_STATE_DATA")?.mapNotNull {
-            getKey(it)
+        return AcraApplication.getKeys("$currentAccount/$RESULT_FAVORITES_STATE_DATA")?.mapNotNull {
+            AcraApplication.getKey(it)
         } ?: emptyList()
     }
 
     fun removeFavoritesData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString())
+        AcraApplication.removeKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString())
     }
 
     fun setFavoritesData(id: Int?, data: FavoritesData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString(), data)
+        AcraApplication.setKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString(), data)
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getFavoritesData(id: Int?): FavoritesData? {
         if (id == null) return null
-        return getKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString())
+        return AcraApplication.getKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString())
     }
 
     fun setViewPos(id: Int?, pos: Long, dur: Long) {
         if (id == null) return
         if (dur < 30_000) return // too short
-        setKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), PosDur(pos, dur))
+        AcraApplication.setKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), PosDur(pos, dur))
     }
 
     fun getViewPos(id: Int?): PosDur? {
         if (id == null) return null
-        return getKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), null)
+        return AcraApplication.getKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), null)
     }
 
     fun getVideoWatchState(id: Int?): VideoWatchState? {
         if (id == null) return null
-        return getKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), null)
+        return AcraApplication.getKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), null)
     }
 
     fun setVideoWatchState(id: Int?, watchState: VideoWatchState) {
@@ -566,19 +569,19 @@ object DataStoreHelper {
 
         // None == No key
         if (watchState == VideoWatchState.None) {
-            removeKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString())
+            AcraApplication.removeKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString())
         } else {
-            setKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), watchState)
+            AcraApplication.setKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), watchState)
         }
     }
 
     fun getDub(id: Int): DubStatus? {
         return DubStatus.values()
-            .getOrNull(getKey("$currentAccount/$RESULT_DUB", id.toString(), -1) ?: -1)
+            .getOrNull(AcraApplication.getKey("$currentAccount/$RESULT_DUB", id.toString(), -1) ?: -1)
     }
 
     fun setDub(id: Int, status: DubStatus) {
-        setKey("$currentAccount/$RESULT_DUB", id.toString(), status.ordinal)
+        AcraApplication.setKey("$currentAccount/$RESULT_DUB", id.toString(), status.ordinal)
     }
 
     fun setResultWatchState(id: Int?, status: Int) {
@@ -586,13 +589,13 @@ object DataStoreHelper {
         if (status == WatchType.NONE.internalId) {
             deleteBookmarkedData(id)
         } else {
-            setKey("$currentAccount/$RESULT_WATCH_STATE", id.toString(), status)
+            AcraApplication.setKey("$currentAccount/$RESULT_WATCH_STATE", id.toString(), status)
         }
     }
 
     fun getResultWatchState(id: Int): WatchType {
         return WatchType.fromInternalId(
-            getKey<Int>(
+            AcraApplication.getKey<Int>(
                 "$currentAccount/$RESULT_WATCH_STATE",
                 id.toString(),
                 null
@@ -601,28 +604,28 @@ object DataStoreHelper {
     }
 
     fun getResultSeason(id: Int): Int? {
-        return getKey("$currentAccount/$RESULT_SEASON", id.toString(), null)
+        return AcraApplication.getKey("$currentAccount/$RESULT_SEASON", id.toString(), null)
     }
 
     fun setResultSeason(id: Int, value: Int?) {
-        setKey("$currentAccount/$RESULT_SEASON", id.toString(), value)
+        AcraApplication.setKey("$currentAccount/$RESULT_SEASON", id.toString(), value)
     }
 
     fun getResultEpisode(id: Int): Int? {
-        return getKey("$currentAccount/$RESULT_EPISODE", id.toString(), null)
+        return AcraApplication.getKey("$currentAccount/$RESULT_EPISODE", id.toString(), null)
     }
 
     fun setResultEpisode(id: Int, value: Int?) {
-        setKey("$currentAccount/$RESULT_EPISODE", id.toString(), value)
+        AcraApplication.setKey("$currentAccount/$RESULT_EPISODE", id.toString(), value)
     }
 
     fun addSync(id: Int, idPrefix: String, url: String) {
-        setKey("${idPrefix}_sync", id.toString(), url)
+        AcraApplication.setKey("${idPrefix}_sync", id.toString(), url)
     }
 
     fun getSync(id: Int, idPrefixes: List<String>): List<String?> {
         return idPrefixes.map { idPrefix ->
-            getKey("${idPrefix}_sync", id.toString())
+            AcraApplication.getKey("${idPrefix}_sync", id.toString())
         }
     }
 }

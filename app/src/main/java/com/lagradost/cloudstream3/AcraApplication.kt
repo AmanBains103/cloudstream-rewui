@@ -66,7 +66,7 @@ class CustomReportSender : ReportSender {
                 // Toast.makeText(context, R.string.acra_report_toast, Toast.LENGTH_SHORT).show() // Removed
             }
         }*/
-    }
+    }*/
 }
 
 class CustomSenderFactory : ReportSenderFactory {

@@ -13,7 +13,7 @@ import androidx.preference.PreferenceManager
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.module.kotlin.readValue
 import com.lagradost.cloudstream3.AcraApplication.Companion.getActivity
-import com.lagradost.cloudstream3.CommonActivity.showToast
+// import com.lagradost.cloudstream3.CommonActivity.showToast // Replaced with direct Toast.makeText
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.plugins.PLUGINS_KEY
@@ -172,7 +172,7 @@ object BackupUtils {
         var printStream: PrintWriter? = null
         try {
             if (!context.checkWrite()) {
-                showToast(R.string.backup_failed, Toast.LENGTH_LONG)
+                Toast.makeText(context, R.string.backup_failed, Toast.LENGTH_LONG).show()
                 context.getActivity()?.requestRW()
                 return@ioSafe
             }
@@ -186,17 +186,11 @@ object BackupUtils {
             printStream = PrintWriter(fileStream)
             printStream.print(mapper.writeValueAsString(backupFile))
 
-            showToast(
-                R.string.backup_success,
-                Toast.LENGTH_LONG
-            )
+            Toast.makeText(context, R.string.backup_success, Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             logError(e)
             try {
-                showToast(
-                    txt(R.string.backup_failed_error_format, e.toString()),
-                    Toast.LENGTH_LONG
-                )
+                Toast.makeText(context, txt(R.string.backup_failed_error_format, e.toString()), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 logError(e)
             }
@@ -242,9 +236,7 @@ object BackupUtils {
                         } catch (e: Exception) {
                             logError(e)
                             main { // smth can fail in .format
-                                showToast(
-                                    getString(R.string.restore_failed_format).format(e.toString())
-                                )
+                                Toast.makeText(this, getString(R.string.restore_failed_format).format(e.toString()), Toast.LENGTH_LONG).show()
                             }
                         }
                     }
@@ -269,7 +261,7 @@ object BackupUtils {
                     )
                 )
             } catch (e: Exception) {
-                showToast(e.message)
+                Toast.makeText(this, e.message, Toast.LENGTH_LONG).show()
                 logError(e)
             }
         }

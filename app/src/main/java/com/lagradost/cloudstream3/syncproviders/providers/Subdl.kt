@@ -169,16 +169,16 @@ class SubDlApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
     }
 
     private fun getAuthKey(): SubtitleOAuthEntity? {
-        return getKey(accountId, SUBDL_SUBTITLES_USER_KEY)
+        return AcraApplication.getKey(accountId, SUBDL_SUBTITLES_USER_KEY)
     }
 
     private fun setAuthKey(data: SubtitleOAuthEntity?) {
-        if (data == null) removeKey(
+        if (data == null) AcraApplication.removeKey(
             accountId,
             SUBDL_SUBTITLES_USER_KEY
         )
         currentSession = data
-        setKey(accountId, SUBDL_SUBTITLES_USER_KEY, data)
+        AcraApplication.setKey(accountId, SUBDL_SUBTITLES_USER_KEY, data)
     }
 
     data class SubtitleOAuthEntity(

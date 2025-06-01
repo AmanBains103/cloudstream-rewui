@@ -103,20 +103,20 @@ abstract class AccountManager(private val defIndex: Int) : AuthAPI {
     private val accountsKey get() = "${idPrefix}_accounts"
 
     protected fun removeAccountKeys() {
-        removeKeys(accountId)
+        AcraApplication.removeKeys(accountId)
         val accounts = getAccounts()?.toMutableList() ?: mutableListOf()
         accounts.remove(accountIndex)
-        setKey(accountsKey, accounts.toIntArray())
+        AcraApplication.setKey(accountsKey, accounts.toIntArray())
 
         init()
     }
 
     fun getAccounts(): IntArray? {
-        return getKey(accountsKey, intArrayOf())
+        return AcraApplication.getKey(accountsKey, intArrayOf())
     }
 
     fun init() {
-        accountIndex = getKey(accountActiveKey, defIndex)!!
+        accountIndex = AcraApplication.getKey(accountActiveKey, defIndex)!!
         val accounts = getAccounts()
         if (accounts?.isNotEmpty() == true && this.loginInfo() == null) {
             accountIndex = accounts.first()
@@ -133,17 +133,17 @@ abstract class AccountManager(private val defIndex: Int) : AuthAPI {
     }
 
     protected fun registerAccount() {
-        setKey(accountActiveKey, accountIndex)
+        AcraApplication.setKey(accountActiveKey, accountIndex)
         val accounts = getAccounts()?.toMutableList() ?: mutableListOf()
         if (!accounts.contains(accountIndex)) {
             accounts.add(accountIndex)
         }
 
-        setKey(accountsKey, accounts.toIntArray())
+        AcraApplication.setKey(accountsKey, accounts.toIntArray())
     }
 
     fun changeAccount(index: Int) {
         accountIndex = index
-        setKey(accountActiveKey, index)
+        AcraApplication.setKey(accountActiveKey, index)
     }
 }

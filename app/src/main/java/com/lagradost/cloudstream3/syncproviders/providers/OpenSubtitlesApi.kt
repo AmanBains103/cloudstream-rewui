@@ -70,13 +70,13 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
     }
 
     private fun getAuthKey(): SubtitleOAuthEntity? {
-        return getKey(accountId, OPEN_SUBTITLES_USER_KEY)
+        return AcraApplication.getKey(accountId, OPEN_SUBTITLES_USER_KEY)
     }
 
     private fun setAuthKey(data: SubtitleOAuthEntity?) {
-        if (data == null) removeKey(accountId, OPEN_SUBTITLES_USER_KEY)
+        if (data == null) AcraApplication.removeKey(accountId, OPEN_SUBTITLES_USER_KEY)
         currentSession = data
-        setKey(accountId, OPEN_SUBTITLES_USER_KEY, data)
+        AcraApplication.setKey(accountId, OPEN_SUBTITLES_USER_KEY, data)
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
