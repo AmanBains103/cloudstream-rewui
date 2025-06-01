@@ -23,9 +23,13 @@ import com.google.android.gms.cast.framework.CastContext
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.rememberNavController
+
+import com.google.accompanist.navigation.animation.rememberAnimatedNavController
+
 import com.lagradost.cloudstream3.ui.AppNavigation
 import com.lagradost.cloudstream3.ui.player.PlayerViewModel
 import com.lagradost.cloudstream3.ui.Screen
@@ -65,11 +69,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CloudstreamApp() {
     CloudstreamTheme {
+
         val navController = rememberNavController()
         val context = LocalContext.current
         // CastContext is already initialized in MainActivity's onCreate or via remember in this composable.
         // For accessing it here, if needed for view logic, LocalContext.current can be used to retrieve it.
         // val castContext = remember { CastContext.getSharedInstance(context) } // This is fine too.
+
+
+        val navController = rememberAnimatedNavController()
 
         Scaffold(
             topBar = {

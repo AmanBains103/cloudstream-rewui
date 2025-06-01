@@ -1,15 +1,24 @@
+@file:OptIn(ExperimentalFoundationApi::class) // Added file-level OptIn
+
 package com.lagradost.cloudstream3.ui
 
 // ... other imports (ensure PlayerViewModel is imported)
 import android.util.Log // For logging
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.*
+import androidx.compose.animation.core.LinearEasing // Added import
+import androidx.compose.animation.core.LinearOutSlowInEasing // Added import
+import androidx.compose.animation.core.RepeatMode // Added import
+import androidx.compose.animation.core.animateFloat // Added import
+import androidx.compose.animation.core.animateFloatAsState // Added import
+import androidx.compose.animation.core.infiniteRepeatable // Added import
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi // Added import
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.background // Already present but good to confirm
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures // Added import
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.* // Already present, fillMaxSize might be here
 import androidx.compose.foundation.lazy.LazyColumn // Already imported
 import androidx.compose.foundation.lazy.LazyRow // Already imported
 import androidx.compose.foundation.lazy.items // Already imported
@@ -21,16 +30,28 @@ import androidx.compose.material.icons.filled.* // Import all filled icons for p
 import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert // For an overflow menu icon
+import androidx.compose.material.icons.filled.Refresh // Added import
+import androidx.compose.material.icons.filled.WarningAmber // Added import
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberInfiniteTransition // Added import
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip // Already imported via DetailsScreen
+import androidx.compose.ui.geometry.Offset // Added import
+import androidx.compose.ui.graphics.Brush // Added import
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer // Added import
 import androidx.compose.ui.graphics.vector.ImageVector
+
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+
+import androidx.compose.ui.input.pointer.pointerInput // Added import
+import androidx.compose.ui.layout.ContentScale // Already imported
+import androidx.compose.ui.platform.LocalContext // Already imported
+
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -46,12 +67,17 @@ import androidx.navigation.NavHostController
 import com.google.android.gms.cast.framework.CastContext
 import com.lagradost.cloudstream3.PlayerViewModelFactory
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+// Removed NavHost, composable is now from accompanist
+// import androidx.navigation.compose.NavHost
+// import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import coil.compose.rememberAsyncImagePainter // Already imported
+import com.google.accompanist.navigation.animation.AnimatedNavHost
+import com.google.accompanist.navigation.animation.composable // Import composable from accompanist
+import coil.compose.AsyncImage // Added import
+import coil.compose.AsyncImagePainter // Added import
 import coil.request.ImageRequest // Already imported
 import com.lagradost.cloudstream3.R // Already imported
+import androidx.compose.ui.res.painterResource // Added import for error image
 import com.lagradost.cloudstream3.ui.details.DetailsViewModel // Already imported
 import com.lagradost.cloudstream3.ui.details.Episode // Already imported
 import com.lagradost.cloudstream3.ui.home.ContentItem // Already imported
@@ -69,15 +95,23 @@ import java.util.concurrent.TimeUnit
 // AppNavigation NavHost definition
 @Composable
 fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifier) {
-    NavHost(navController = navController, startDestination = Screen.Home.route, modifier = modifier) {
+    AnimatedNavHost(
+        navController = navController,
+        startDestination = Screen.Home.route,
+        modifier = modifier,
+        enterTransition = { slideInHorizontally(initialOffsetX = { 1000 }, animationSpec = tween(300)) + fadeIn(animationSpec = tween(300)) },
+        exitTransition = { slideOutHorizontally(targetOffsetX = { -1000 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300)) },
+        popEnterTransition = { slideInHorizontally(initialOffsetX = { -1000 }, animationSpec = tween(300)) + fadeIn(animationSpec = tween(300)) },
+        popExitTransition = { slideOutHorizontally(targetOffsetX = { 1000 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300)) }
+    ) {
         composable(Screen.Home.route) {
             HomeScreen(onContentClick = { item ->
-                navController.navigate(Screen.Details.createDetailsRoute(item.id)) // Corrected to createDetailsRoute
+                navController.navigate(Screen.Details.createDetailsRoute(item.id))
             })
         }
         composable(Screen.Search.route) {
             SearchScreen(onContentClick = { item ->
-                navController.navigate(Screen.Details.createDetailsRoute(item.id)) // Corrected to createDetailsRoute
+                navController.navigate(Screen.Details.createDetailsRoute(item.id))
             })
         }
         composable(Screen.Library.route) { LibraryScreen() }
@@ -86,6 +120,7 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
         composable(
             route = Screen.Details.route,
             arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+            // Individual transitions can be overridden here if needed, but default is fine for now
         ) {
             DetailsScreen(
                 onNavigateBack = { navController.popBackStack() },
@@ -191,6 +226,7 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
         } else if (homeState.error != null) {
+
             ErrorStateView(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 errorMessage = homeState.error!!, // Should not be null here
@@ -204,13 +240,27 @@ fun HomeScreen(
             )
         }
         else {
+
+            FullScreenErrorState(
+                errorMessage = homeState.error ?: "An unknown error occurred.",
+                onRetry = { /* TODO: Implement retry in HomeViewModel */ },
+                modifier = Modifier.fillMaxSize().padding(paddingValues)
+            )
+        } else {
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                items(homeState.homeLists) { list ->
-                    HomePageCategory(homePageList = list, onContentClick = onContentClick)
+                items(homeState.homeLists, key = { it.title }) { list -> // Added key
+                    HomePageCategory(
+                        homePageList = list,
+                        onContentClick = onContentClick,
+                        modifier = Modifier.animateItemPlacement( // Added modifier
+                            animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                        )
+                    )
                 }
             }
         }
@@ -233,8 +283,14 @@ fun HomePageCategory(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(homePageList.items) { item ->
-                ContentCard(item = item, onClick = { onContentClick(item) })
+            items(homePageList.items, key = { it.id }) { item -> // Added key
+                ContentCard(
+                    item = item,
+                    onClick = { onContentClick(item) },
+                    modifier = Modifier.animateItemPlacement( // Added modifier
+                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                    )
+                )
             }
         }
     }
@@ -244,37 +300,109 @@ fun HomePageCategory(
 fun ContentCard(
     item: ContentItem,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier // Keep modifier from call site (e.g., for animateItemPlacement)
 ) {
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.98f else 1f,
+        animationSpec = tween(durationMillis = 100), // Quick animation
+        label = "ContentCardScale"
+    )
+
     Card(
-        modifier = modifier
+        onClick = onClick, // Keep the original onClick for semantics and accessibility
+        modifier = modifier // Apply external modifiers first
             .width(150.dp) // Example width
-            .clickable(onClick = onClick)
+            .graphicsLayer { // Apply scale using graphicsLayer for performance
+                scaleX = scale
+                scaleY = scale
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        isPressed = true
+                        tryAwaitRelease()
+                        isPressed = false
+                    }
+                )
+            }
     ) {
         Column {
-            Image(
-                painter = rememberAsyncImagePainter(
-                    ImageRequest.Builder(LocalContext.current)
-                        .data(item.posterUrl)
-                        .placeholder(R.drawable.default_cover)
-                        .error(R.drawable.default_cover)
-                        .crossfade(true)
-                        .build()
-                ),
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(item.posterUrl)
+                    .crossfade(true)
+                    .error(R.drawable.default_cover)
+                    .build(),
                 contentDescription = item.title,
                 modifier = Modifier
                     .height(200.dp)
                     .fillMaxWidth(),
                 contentScale = ContentScale.Crop
-            )
+            ) { state ->
+                when (state) {
+                    is AsyncImagePainter.State.Loading -> {
+                        ShimmerPlaceholder(modifier = Modifier.fillMaxSize())
+                    }
+                    is AsyncImagePainter.State.Error -> {
+                        Image(
+                            painter = painterResource(id = R.drawable.default_cover),
+                            contentDescription = item.title,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    else -> { // AsyncImagePainter.State.Success or AsyncImagePainter.State.Empty
+                        Image(
+                             painter = state.painter,
+                             contentDescription = item.title,
+                             modifier = Modifier.fillMaxSize(),
+                             contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(8.dp),
-                maxLines = 2
+                maxLines = 2,
+                style = MaterialTheme.typography.bodyMedium // Ensure themed style
             )
         }
     }
+}
+
+// ShimmerPlaceholder Composable
+@Composable
+fun ShimmerPlaceholder(modifier: Modifier = Modifier) {
+    // Use theme colors for better adaptability
+    val baseColor = MaterialTheme.colorScheme.surfaceVariant
+    val shimmerColors = listOf(
+        baseColor.copy(alpha = 0.9f), // Slightly more opaque
+        baseColor.copy(alpha = 0.2f), // More transparent
+        baseColor.copy(alpha = 0.9f)
+    )
+
+    val transition = rememberInfiniteTransition(label = "ShimmerTransition")
+    val translateAnimation = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f, // Adjust this value based on the size of the shimmered items
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ShimmerTranslateAnimation"
+    )
+
+    val brush = Brush.linearGradient(
+        colors = shimmerColors,
+        start = Offset(translateAnimation.value - 500f, translateAnimation.value - 500f), // Adjust start/end for desired shimmer angle/speed
+        end = Offset(translateAnimation.value + 500f, translateAnimation.value + 500f)
+    )
+
+    Box(modifier = modifier.background(brush))
 }
 
 
@@ -336,6 +464,7 @@ fun SearchScreen(
                     CircularProgressIndicator()
                 }
             } else if (searchState.error != null) {
+
                 ErrorStateView(
                     modifier = Modifier.fillMaxSize(),
                     errorMessage = searchState.error!!,
@@ -348,12 +477,31 @@ fun SearchScreen(
                     icon = Icons.Filled.SearchOff
                 )
             } else {
+
+                FullScreenErrorState(
+                    errorMessage = searchState.error ?: "Failed to perform search.",
+                    onRetry = { /* TODO: Implement retry in SearchViewModel */ },
+                    modifier = Modifier.fillMaxSize().padding(paddingValues) // Applied paddingValues from Scaffold
+                )
+            } else if (searchState.searchQuery.isNotEmpty() && searchState.searchResults.isEmpty() && searchState.relevantSuggestions.isEmpty()) {
+                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No results found for \"${searchState.searchQuery}\"")
+                }
+            }
+            else {
+
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(searchState.searchResults) { item ->
-                        ContentCard(item = item, onClick = { onContentClick(item) })
+                    items(searchState.searchResults, key = { it.id }) { item -> // Added key
+                        ContentCard(
+                            item = item,
+                            onClick = { onContentClick(item) },
+                            modifier = Modifier.animateItemPlacement( // Added modifier
+                                animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                            )
+                        )
                     }
                 }
             }
@@ -398,10 +546,13 @@ fun SettingsScreen() {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
-            item {
+            item(key = "dark_mode_setting") { // Added key
                 SettingItem(
                     icon = Icons.Filled.Brightness6,
                     title = "Dark Mode",
+                    modifier = Modifier.animateItemPlacement( // Added modifier
+                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                    ),
                     subtitle = if (isDarkMode) "Enabled" else "Disabled",
                     control = {
                         Switch(
@@ -412,28 +563,34 @@ fun SettingsScreen() {
                     onClick = { isDarkMode = !isDarkMode }
                 )
             }
-            item {
+            item(key = "language_setting") { // Added key
                 SettingItem(
                     icon = Icons.Filled.Language,
                     title = "Language",
                     subtitle = selectedLanguage,
-                    onClick = { showLanguageDialog = true }
+                    onClick = { showLanguageDialog = true },
+                    modifier = Modifier.animateItemPlacement( // Added modifier
+                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                    )
                 )
             }
-            item { Divider(modifier = Modifier.padding(vertical = 8.dp)) }
-             item {
+            item(key = "divider_settings") { Divider(modifier = Modifier.padding(vertical = 8.dp).animateItemPlacement(animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing))) } // Added modifier
+             item(key = "about_header") { // Added key
                 Text(
                     text = "About",
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).animateItemPlacement(animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)) // Added modifier
                 )
             }
-             item {
+             item(key = "app_version_setting") { // Added key
                 SettingItem(
                     icon = null,
                     title = "App Version",
                     subtitle = "1.0.0-M3 (Placeholder)",
-                    onClick = { }
+                    onClick = { },
+                    modifier = Modifier.animateItemPlacement( // Added modifier
+                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                    )
                 )
             }
         }
@@ -495,6 +652,7 @@ fun SettingItem(
                 Icon(
                     imageVector = it,
                     contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.padding(end = 16.dp)
                 )
             }
@@ -523,7 +681,7 @@ fun DetailsScreen(
 ) {
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
-         topBar = {
+        topBar = {
             TopAppBar(
                 title = { Text(state.details?.item?.title ?: "Details") },
                 navigationIcon = {
@@ -567,6 +725,7 @@ fun DetailsScreen(
         }
     ) { paddingValues ->
         when {
+
             state.isLoading -> {
                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -579,6 +738,14 @@ fun DetailsScreen(
                     // Assuming DetailsViewModel has a method to retry loading the current item's details.
                     // This might require itemId to be passed or for the ViewModel to store it.
                     onRetry = detailsViewModel::loadDetails // Or a specific retry function
+
+            state.isLoading -> { Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            state.error != null -> {
+                FullScreenErrorState(
+                    errorMessage = state.error ?: "Could not load details.",
+                    onRetry = { /* TODO: Implement retry in DetailsViewModel */ },
+                    modifier = Modifier.fillMaxSize().padding(paddingValues)
+
                 )
             }
             state.details != null -> {
@@ -648,23 +815,33 @@ fun DetailsScreen(
                         }
                         val selectedSeason = seasons.find { it.seasonNumber == state.selectedSeasonNumber }
                         selectedSeason?.episodes?.let { episodes ->
-                            items(episodes) { episode ->
-                                EpisodeItem(episode = episode, onClick = {
-                                    onPlayEpisode(details.item.id, episode.id)
-                                })
+                            items(episodes, key = { it.id }) { episode -> // Added key
+                                EpisodeItem(
+                                    episode = episode,
+                                    onClick = { onPlayEpisode(details.item.id, episode.id) },
+                                    modifier = Modifier.animateItemPlacement( // Added modifier
+                                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                                    )
+                                )
                             }
                         }
                     }
                     details.recommendations?.let { recommendations ->
-                         item {
-                            Text("Recommendations", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                         item(key = "recommendations_header") { // Added key for the header (optional but good practice)
+                            Text("Recommendations", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).animateItemPlacement(animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)))
                         }
-                        item {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(recommendations) { recommendation ->
-                                    ContentCard(item = recommendation, onClick = {
-                                        // navController.navigate(Screen.Details.createDetailsRoute(recommendation.id))
-                                    })
+                        item(key = "recommendations_list") { // Added key for the LazyRow container
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.animateItemPlacement(animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing))) {
+                                items(recommendations, key = { it.id }) { recommendation -> // Added key
+                                    ContentCard(
+                                        item = recommendation,
+                                        onClick = {
+                                            // navController.navigate(Screen.Details.createDetailsRoute(recommendation.id))
+                                        },
+                                        modifier = Modifier.animateItemPlacement( // Added modifier
+                                            animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                                        )
+                                    )
                                 }
                             }
                         }
@@ -676,10 +853,53 @@ fun DetailsScreen(
     }
 }
 
+// FullScreenErrorState Composable
 @Composable
-fun EpisodeItem(episode: Episode, onClick: () -> Unit) {
+fun FullScreenErrorState(
+    errorMessage: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Filled.WarningAmber,
+            contentDescription = "Error Icon",
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.error
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = errorMessage,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant // A less prominent color for the message itself
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Please check your connection or try again.", // Generic sub-message
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(onClick = onRetry) {
+            Icon(Icons.Filled.Refresh, contentDescription = "Retry Icon", modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text("Retry")
+        }
+    }
+}
+
+@Composable
+fun EpisodeItem(episode: Episode, onClick: () -> Unit, modifier: Modifier = Modifier) { // Added modifier param
     Card(
-        modifier = Modifier
+        modifier = modifier // Applied modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clickable(onClick = onClick)
@@ -689,10 +909,14 @@ fun EpisodeItem(episode: Episode, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
+
                 Text(
                     text = "E${episode.episodeNumber}: ${episode.title ?: "Episode ${episode.episodeNumber}"}",
                     style = MaterialTheme.typography.titleSmall
                 )
+
+                Text("E${episode.episodeNumber}: ${episode.title ?: "Episode ${episode.episodeNumber}"}", style = MaterialTheme.typography.titleSmall)
+
                 episode.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2) }
             }
             var showEpisodeMenu by remember { mutableStateOf(false) }
@@ -754,13 +978,14 @@ fun PlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = playerViewModel::toggleControlsVisibility
             )
     ) {
+
         DisposableEffect(exoPlayer, isCasting) { // Add isCasting to dependencies
             val lifecycleObserver = LifecycleEventObserver { _, event ->
                 if (!isCasting) { // Only control local player if not casting
@@ -821,6 +1046,15 @@ fun PlayerScreen(
         }
 
 
+        Text(
+            text = "Video Surface for\n${state.title}" + (state.episodeTitle?.let { "\n$it" } ?: ""),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center)
+        )
+
+
         AnimatedVisibility(
             visible = state.showControls,
             enter = fadeIn(),
@@ -829,13 +1063,14 @@ fun PlayerScreen(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(state.title, color = Color.White, maxLines = 1) },
+                    title = { Text(state.title, color = MaterialTheme.colorScheme.onSurface, maxLines = 1) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
                         }
                     },
                     actions = {
+
                         IconButton(onClick = {
                             if (!isCasting) showSubtitleDialog = true
                             else Log.d("PlayerScreen", "Subtitle selection disabled while casting.")
@@ -847,13 +1082,20 @@ fun PlayerScreen(
                             else Log.d("PlayerScreen", "Quality selection disabled while casting.")
                         }) {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
+
+                        IconButton(onClick = { /* TODO: Show subtitle selection */ }) {
+                            Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = MaterialTheme.colorScheme.onSurface)
+                        }
+                        IconButton(onClick = { /* TODO: Show quality selection */ }) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
+
                         }
                         var showPlayerMenu by remember { mutableStateOf(false) }
                         val context = LocalContext.current
                         val currentPlayingUrl = "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
 
                         IconButton(onClick = { showPlayerMenu = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "More options", tint = Color.White)
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More options", tint = MaterialTheme.colorScheme.onSurface)
                         }
                         DropdownMenu(
                             expanded = showPlayerMenu,
@@ -875,7 +1117,7 @@ fun PlayerScreen(
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black.copy(alpha = 0.5f))
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
                 )
 
                 Row(
@@ -886,18 +1128,18 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { playerViewModel.seekTo(state.currentPositionMs - 10000) }) {
-                        Icon(Icons.Filled.Replay10, contentDescription = "Rewind 10s", tint = Color.White, modifier = Modifier.size(48.dp))
+                        Icon(Icons.Filled.Replay10, contentDescription = "Rewind 10s", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(48.dp))
                     }
                     IconButton(onClick = { playerViewModel.togglePlayPause() }) {
                         Icon(
                             if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (state.isPlaying) "Pause" else "Play",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(64.dp)
                         )
                     }
                     IconButton(onClick = { playerViewModel.seekTo(state.currentPositionMs + 30000) }) {
-                        Icon(Icons.Filled.Forward30, contentDescription = "Forward 30s", tint = Color.White, modifier = Modifier.size(48.dp))
+                        Icon(Icons.Filled.Forward30, contentDescription = "Forward 30s", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(48.dp))
                     }
                 }
 
@@ -916,6 +1158,7 @@ fun PlayerScreen(
                         onValueChange = { playerViewModel.seekTo(it.toLong()) },
                         valueRange = 0f..(state.durationMs.toFloat().coerceAtLeast(1f)),
                         modifier = Modifier.fillMaxWidth(),
+
                         // Using M3 defaults, but on a black background, custom white/gray might be preferred.
                         // For this review, let's try M3 defaults. If it looks bad, it indicates a need for a specific dark theme variant for player controls.
                         colors = SliderDefaults.colors(
@@ -923,18 +1166,22 @@ fun PlayerScreen(
                             activeTrackColor = MaterialTheme.colorScheme.primary,
                             inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
+
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.onSurface, activeTrackColor = MaterialTheme.colorScheme.onSurface, inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant)
+
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(formatDuration(state.currentPositionMs), color = Color.White)
-                        Text(formatDuration(state.durationMs), color = Color.White)
+                        Text(formatDuration(state.currentPositionMs), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                        Text(formatDuration(state.durationMs), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         }
         state.error?.let {
+
             ErrorStateView(
                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)), // Darker background for contrast
                 errorMessage = it,
@@ -948,6 +1195,10 @@ fun PlayerScreen(
         if (showSubtitleDialog && !isCasting) {
             val subtitleItems = state.availableSubtitles.map { sub ->
                 sub.id to (sub.language ?: "Unknown")
+
+            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+
             }
             SelectionDialog(
                 title = "Select Subtitle",
