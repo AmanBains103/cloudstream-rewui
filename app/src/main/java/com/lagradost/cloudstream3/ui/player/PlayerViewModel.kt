@@ -4,26 +4,27 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
-import com.google.android.gms.cast.framework.CastContext
-import com.google.android.gms.cast.framework.CastSession
-import com.google.android.gms.cast.framework.SessionManagerListener
-import com.google.android.gms.cast.framework.media.RemoteMediaClient
+// Removed: com.google.android.gms.cast.framework.CastContext
+// Removed: com.google.android.gms.cast.framework.CastSession
+// Removed: com.google.android.gms.cast.framework.SessionManagerListener
+// Removed: com.google.android.gms.cast.framework.media.RemoteMediaClient
+import com.lagradost.cloudstream3.utils.CastHelper // Added
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn // Added
+import kotlinx.coroutines.flow.onEach // Added
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
@@ -43,28 +44,35 @@ data class PlayerControlsState(
     val title: String = "Loading...",
     val episodeTitle: String? = null, // For TV shows
     val isBuffering: Boolean = true,
+
+    val showControls: Boolean = true,
+    val error: String? = null,
+    val isCasting: Boolean = false, // Added
+    val castDeviceName: String? = null // Added
+
     val showControls: Boolean = true, // Player controls visibility
     val error: String? = null,
     val isFullscreen: Boolean = false // State for fullscreen mode
+
 )
 
 class PlayerViewModel(
     application: Application, // Still needed for ExoPlayer context
     savedStateHandle: SavedStateHandle,
-    private val castContext: CastContext? // Nullable if Cast is unavailable/failed
+    private val castHelper: CastHelper // Changed from castContext
 ) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(PlayerControlsState())
     val uiState: StateFlow<PlayerControlsState> = _uiState.asStateFlow()
 
+    // _isCasting will be updated by observeCastStatus
     private val _isCasting = MutableStateFlow(false)
     val isCasting: StateFlow<Boolean> = _isCasting.asStateFlow()
 
     private var exoPlayer: ExoPlayer? = null
-    private var castSession: CastSession? = null
-    private var remoteMediaClient: RemoteMediaClient? = null
-    private var sessionManagerListener: SessionManagerListener<CastSession>? = null
-    private var remoteMediaClientCallback: RemoteMediaClient.Callback? = null
-
+    // Removed: castSession: CastSession?
+    // Removed: remoteMediaClient: RemoteMediaClient?
+    // Removed: sessionManagerListener: SessionManagerListener<CastSession>?
+    // Old remoteMediaClientCallback is removed, new one is added later
 
     private val contentId: String? = savedStateHandle.get<String>("contentId")
     private val episodeId: String? = savedStateHandle.get<String>("episodeId") // Optional
@@ -74,6 +82,7 @@ class PlayerViewModel(
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (_isCasting.value) return // Ignore ExoPlayer updates when casting
             _uiState.value = _uiState.value.copy(isPlaying = isPlaying)
             if (isPlaying) {
                 startPlaybackProgress()
@@ -85,6 +94,7 @@ class PlayerViewModel(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (_isCasting.value) return // Ignore ExoPlayer updates when casting
             _uiState.value = _uiState.value.copy(
                 isBuffering = playbackState == Player.STATE_BUFFERING,
                 // Consider other states like STATE_ENDED if needed
@@ -95,11 +105,12 @@ class PlayerViewModel(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (_isCasting.value) return // Ignore ExoPlayer updates when casting
             _uiState.value = _uiState.value.copy(error = error.message ?: "Unknown player error")
         }
 
         override fun onTracksChanged(tracks: Tracks) {
-            if (_isCasting.value) return // Do not process local tracks if casting
+            if (_isCasting.value) return // Ignore ExoPlayer updates when casting
 
             val newSubtitleTracks = mutableListOf<SubtitleTrack>()
             var currentSelectedSubtitleId: String? = null
@@ -158,111 +169,64 @@ class PlayerViewModel(
     }
 
     init {
+        observeCastStatus() // Added
         initializePlayer()
-        setupCastListener()
+        // setupCastListener() // Removed
         loadMedia() // loadMedia will now check isCasting
         startControlsVisibilityTimer()
     }
 
-    private fun setupCastListener() {
-        if (castContext == null) {
-            _isCasting.value = false
-            return
-        }
-        sessionManagerListener = object : SessionManagerListener<CastSession> {
-            override fun onSessionStarted(session: CastSession, sessionId: String) {
-                _isCasting.value = true
-                castSession = session
-                remoteMediaClient = session.remoteMediaClient
-                registerRemoteMediaClientCallback()
-                exoPlayer?.pause()
-                playbackProgressJob?.cancel() // Stop local progress updates
-                loadMedia()
-            }
+    private fun observeCastStatus() {
+        castHelper.castStatus
+            .onEach { status ->
+                val wasCasting = _isCasting.value
+                _isCasting.value = status.isConnected
+                _uiState.value = _uiState.value.copy(
+                    isCasting = status.isConnected,
+                    castDeviceName = status.deviceName
+                )
 
-            override fun onSessionEnded(session: CastSession, error: Int) {
-                _isCasting.value = false
-                unregisterRemoteMediaClientCallback()
-                remoteMediaClient = null
-                castSession = null
-                // Reset player state to reflect local context or stop state
-                 _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L)
-                // Potentially resume local playback if desired, or wait for user action
+                if (status.isConnected) {
+                    if (!wasCasting) { // Started casting
+                        exoPlayer?.pause()
+                        playbackProgressJob?.cancel()
+                        attachRemoteMediaClientListener() // Listen to playback changes on cast device
+                        loadMedia() // Reload media for cast device
+                    }
+                } else {
+                    if (wasCasting) { // Stopped casting
+                        detachRemoteMediaClientListener()
+                        // Reset local player state or prompt user to play locally
+                        _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L) // Reset position
+                        // loadMedia() // Optionally reload for local playback immediately or let user decide
+                    }
+                }
             }
-
-            override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
-                _isCasting.value = true
-                castSession = session
-                remoteMediaClient = session.remoteMediaClient
-                registerRemoteMediaClientCallback()
-                exoPlayer?.pause()
-                playbackProgressJob?.cancel()
-                loadMedia()
-            }
-
-            override fun onSessionStarting(session: CastSession) {
-                _isCasting.value = true
-                // No remoteMediaClient yet
-            }
-            override fun onSessionStartFailed(session: CastSession, error: Int) {
-                _isCasting.value = false
-                unregisterRemoteMediaClientCallback()
-                remoteMediaClient = null
-                castSession = null
-            }
-            override fun onSessionSuspended(session: CastSession, reason: Int) {
-                // Still casting, but suspended. UI should reflect this.
-                // Depending on desired UX, _isCasting could be true or a new state like isSuspended might be needed.
-                // For now, keep it simple:
-                 _isCasting.value = true // Or false if a more granular state is not used
-                 _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false)
-
-            }
-            override fun onSessionResuming(session: CastSession, sessionId: String) {
-                _isCasting.value = true
-            }
-            override fun onSessionResumeFailed(session: CastSession, error: Int) {
-                _isCasting.value = false
-                unregisterRemoteMediaClientCallback()
-                remoteMediaClient = null
-                castSession = null
-            }
-            override fun onSessionEnding(session: CastSession) {
-                // About to end, UI might want to show this.
-                _isCasting.value = true // Or a specific "ending" state
-                _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false)
-            }
-        }
-        castContext.sessionManager.addSessionManagerListener(sessionManagerListener!!, CastSession::class.java)
-
-        // Initial state
-        castSession = castContext.sessionManager.currentCastSession
-        remoteMediaClient = castSession?.remoteMediaClient
-        _isCasting.value = castSession != null && remoteMediaClient != null
-        if (_isCasting.value) {
-            registerRemoteMediaClientCallback()
-            exoPlayer?.pause()
-            playbackProgressJob?.cancel()
-        }
+            .launchIn(viewModelScope)
     }
 
-    private fun registerRemoteMediaClientCallback() {
-        if (remoteMediaClient == null) return
-        remoteMediaClientCallback = object : RemoteMediaClient.Callback() {
+    private var remoteMediaClientCallback: com.google.android.gms.cast.framework.media.RemoteMediaClient.Callback? = null
+
+    private fun attachRemoteMediaClientListener() {
+        val remoteMediaClient = castHelper.getCastSession()?.remoteMediaClient ?: return
+        if (remoteMediaClientCallback != null) { // Avoid double registration
+            try { remoteMediaClient.unregisterCallback(remoteMediaClientCallback!!) } catch (e: Exception) { /* ignore */ }
+        }
+        remoteMediaClientCallback = object : com.google.android.gms.cast.framework.media.RemoteMediaClient.Callback() {
             override fun onStatusUpdated() {
-                val mediaStatus = remoteMediaClient?.mediaStatus ?: return
+                val mediaStatus = remoteMediaClient.mediaStatus ?: return
                 _uiState.value = _uiState.value.copy(
                     isPlaying = mediaStatus.playerState == MediaStatus.PLAYER_STATE_PLAYING,
                     currentPositionMs = mediaStatus.streamPosition,
-                    durationMs = mediaStatus.mediaInfo?.streamDuration ?: _uiState.value.durationMs, // Keep old duration if new one is 0
+                    durationMs = mediaStatus.mediaInfo?.streamDuration ?: _uiState.value.durationMs,
                     isBuffering = mediaStatus.playerState == MediaStatus.PLAYER_STATE_BUFFERING,
-                    error = null // Clear previous errors on status update
+                    error = null
                 )
                 if (mediaStatus.playerState == MediaStatus.PLAYER_STATE_PLAYING) {
                     startControlsVisibilityTimer()
                 } else {
                     cancelControlsVisibilityTimer()
-                    forceShowControls() // Keep controls visible if paused or stopped
+                    forceShowControls()
                 }
             }
 
@@ -274,15 +238,21 @@ class PlayerViewModel(
                 )
             }
         }
-        remoteMediaClient?.registerCallback(remoteMediaClientCallback!!)
-        // Request initial status update
-        remoteMediaClient?.requestStatus()
+        remoteMediaClient.registerCallback(remoteMediaClientCallback!!)
+        remoteMediaClient.requestStatus()
     }
 
-    private fun unregisterRemoteMediaClientCallback() {
-        remoteMediaClientCallback?.let { remoteMediaClient?.unregisterCallback(it) }
+    private fun detachRemoteMediaClientListener() {
+        remoteMediaClientCallback?.let {
+            try {
+                castHelper.getCastSession()?.remoteMediaClient?.unregisterCallback(it)
+            } catch (e: Exception) {
+                // Log or handle exception if necessary, e.g., client already released
+            }
+        }
         remoteMediaClientCallback = null
     }
+
 
     private fun initializePlayer() {
         if (exoPlayer == null) {
@@ -291,7 +261,7 @@ class PlayerViewModel(
         }
     }
 
-    fun getExoPlayerInstance(): ExoPlayer? = exoPlayer
+    fun getExoPlayerInstance(): ExoPlayer? = if (_isCasting.value) null else exoPlayer
 
     private fun loadMedia() {
         _uiState.value = _uiState.value.copy(
@@ -301,32 +271,46 @@ class PlayerViewModel(
         )
         viewModelScope.launch {
             // This URL should ideally come from the loaded content, not hardcoded
-            val currentVideoUrl = "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+            val currentVideoUrl = "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" // TODO: Replace with actual source loading logic
 
-            if (_isCasting.value && castSession != null) {
+            if (_isCasting.value) {
+                exoPlayer?.stop()
+                exoPlayer?.clearMediaItems()
+
+                val castSession = castHelper.getCastSession()
+                if (castSession == null || castSession.remoteMediaClient == null) {
+                    _uiState.value = _uiState.value.copy(error = "Cast session not available.", isBuffering = false)
+                    return@launch
+                }
+
                 val movieMetadata = com.google.android.gms.cast.MediaMetadata(com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MOVIE)
                 movieMetadata.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, _uiState.value.title)
-                movieMetadata.putString(com.google.android.gms.cast.MediaMetadata.KEY_SUBTITLE, _uiState.value.episodeTitle ?: contentId ?: "Video")
-
+                _uiState.value.episodeTitle?.let { movieMetadata.putString(com.google.android.gms.cast.MediaMetadata.KEY_SUBTITLE, it) }
+                // Consider adding poster image if available:
+                // movieMetadata.addImage(com.google.android.gms.common.images.WebImage(android.net.Uri.parse("poster_url_here")))
 
                 val mediaInfo = com.google.android.gms.cast.MediaInfo.Builder(currentVideoUrl)
                     .setStreamType(com.google.android.gms.cast.MediaInfo.STREAM_TYPE_BUFFERED)
-                    .setContentType("videos/mp4") // Adjust as necessary
+                    .setContentType("videos/mp4") // Adjust content type as needed
                     .setMetadata(movieMetadata)
                     .build()
 
-                val remoteMediaClient = castSession?.remoteMediaClient
-                if (remoteMediaClient == null) {
-                    _uiState.value = _uiState.value.copy(error = "Cast remote media client is not available.")
-                    return@launch
+                val loadRequestData = com.google.android.gms.cast.MediaLoadRequestData.Builder()
+                    .setMediaInfo(mediaInfo)
+                    .setAutoplay(true)
+                    .setCurrentTime(_uiState.value.currentPositionMs.takeIf { it > 0 && it < (_uiState.value.durationMs - 1000) } ?: 0L) // Resume if valid position
+                    .build()
+
+                castSession.remoteMediaClient!!.load(loadRequestData).setResultCallback { result ->
+                    if (!result.status.isSuccess) {
+                        _uiState.value = _uiState.value.copy(error = "Failed to load media on cast device: ${result.status.statusMessage}", isBuffering = false)
+                    } else {
+                         _uiState.value = _uiState.value.copy(isBuffering = false)
+                    }
                 }
-                remoteMediaClient.load(
-                    com.google.android.gms.cast.MediaLoadRequestData.Builder().setMediaInfo(mediaInfo).setAutoplay(true).build()
-                )
-                _uiState.value = _uiState.value.copy(isBuffering = false) // Handled by cast device
-                exoPlayer?.pause() // Pause local player
             } else {
                 // Local playback
+                initializePlayer() // Ensure player is initialized
                 _uiState.value = _uiState.value.copy(
                     title = contentId ?: "Video Title",
                     episodeTitle = episodeId?.let { epId -> "Episode $epId" },
@@ -335,14 +319,17 @@ class PlayerViewModel(
                 exoPlayer?.setMediaItem(mediaItem)
                 exoPlayer?.prepare()
                 exoPlayer?.playWhenReady = true // Auto-play
+                if (_uiState.value.currentPositionMs > 0) {
+                    exoPlayer?.seekTo(_uiState.value.currentPositionMs)
+                }
             }
         }
     }
 
 
     fun togglePlayPause() {
-        if (_isCasting.value && remoteMediaClient != null) {
-            remoteMediaClient!!.togglePlayback() // This will trigger onStatusUpdated eventually
+        if (_isCasting.value) {
+            castHelper.getCastSession()?.remoteMediaClient?.togglePlayback()
         } else if (exoPlayer != null) {
             if (exoPlayer!!.isPlaying) {
                 exoPlayer!!.pause()
@@ -355,18 +342,23 @@ class PlayerViewModel(
     }
 
     fun seekTo(positionMs: Long) {
-        if (_isCasting.value && remoteMediaClient != null) {
-            val options = MediaSeekOptions.Builder().setPosition(positionMs).build()
-            remoteMediaClient!!.seek(options)
+        val safePosition = positionMs.coerceAtLeast(0L)
+        if (_isCasting.value) {
+            castHelper.getCastSession()?.remoteMediaClient?.seek(MediaSeekOptions.Builder().setPosition(safePosition).build())
         } else if (exoPlayer != null) {
-            exoPlayer!!.seekTo(positionMs.coerceIn(0, exoPlayer?.duration ?: 0L))
+            exoPlayer!!.seekTo(safePosition.coerceIn(0, exoPlayer?.duration ?: Long.MAX_VALUE))
         }
         // For local, progress job or listener updates UI. For cast, onStatusUpdated will.
+        _uiState.value = _uiState.value.copy(currentPositionMs = safePosition) // Update UI immediately for responsiveness
+        if (!_uiState.value.isPlaying) { // If paused, show controls immediately after seek
+            forceShowControls()
+        }
         startControlsVisibilityTimer() // User interaction, so show controls
     }
 
     fun selectSubtitleTrack(trackId: String?) {
-        if (_isCasting.value || exoPlayer == null) return
+        if (_isCasting.value) return // Subtitle selection on cast device is handled differently (e.g., via Cast SDK UI components or custom messages)
+        if (exoPlayer == null) return
 
         val textGroup = exoPlayer?.currentTracks?.groups?.find { it.type == C.TRACK_TYPE_TEXT }
         if (textGroup == null) {
@@ -404,7 +396,8 @@ class PlayerViewModel(
     }
 
     fun selectVideoQuality(trackId: String?) {
-        if (_isCasting.value || exoPlayer == null) return
+        if (_isCasting.value) return // Quality selection on cast device is typically handled by the sender app choosing the stream or by adaptive streaming on the receiver
+        if (exoPlayer == null) return
 
         val videoGroup = exoPlayer?.currentTracks?.groups?.find { it.type == C.TRACK_TYPE_VIDEO }
         if (videoGroup == null) {
@@ -460,13 +453,13 @@ class PlayerViewModel(
     }
 
     private fun startPlaybackProgress() {
-        if (_isCasting.value) { // Do not run if casting
+        if (_isCasting.value) {
             playbackProgressJob?.cancel()
             return
         }
         playbackProgressJob?.cancel()
         playbackProgressJob = viewModelScope.launch {
-            while (isActive && _uiState.value.isPlaying && !_isCasting.value) { // Check isCasting here too
+            while (isActive && _uiState.value.isPlaying && !_isCasting.value) {
                 delay(1000) // Update every second
                 val currentPosition = exoPlayer?.currentPosition ?: _uiState.value.currentPositionMs
                 _uiState.value = _uiState.value.copy(currentPositionMs = currentPosition)
@@ -479,7 +472,7 @@ class PlayerViewModel(
         hideControlsJob?.cancel()
         hideControlsJob = viewModelScope.launch {
             delay(5000) // Hide controls after 5 seconds of inactivity
-            if (_uiState.value.isPlaying) { // Only hide if playing
+            if (_uiState.value.isPlaying || (_isCasting.value && _uiState.value.isPlaying)) { // Only hide if playing (local or cast)
                 _uiState.value = _uiState.value.copy(showControls = false)
             }
         }
@@ -507,11 +500,9 @@ class PlayerViewModel(
         playbackProgressJob?.cancel()
         hideControlsJob?.cancel()
         releasePlayer() // Releases local ExoPlayer
-        unregisterRemoteMediaClientCallback()
-        sessionManagerListener?.let {
-            castContext?.sessionManager?.removeSessionManagerListener(it, CastSession::class.java)
-        }
-        remoteMediaClient = null
-        castSession = null
+        detachRemoteMediaClientListener() // Changed from unregisterRemoteMediaClientCallback
+        castHelper.onCleared() // Added: Clean up CastHelper resources
+        // Removed: sessionManagerListener and direct castContext interaction
+        // remoteMediaClient and castSession are managed by CastHelper or not needed directly
     }
 }

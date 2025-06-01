@@ -64,7 +64,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import com.google.android.gms.cast.framework.CastContext
+// Removed: import com.google.android.gms.cast.framework.CastContext
 import com.lagradost.cloudstream3.PlayerViewModelFactory
 import androidx.navigation.NavType
 // Removed NavHost, composable is now from accompanist
@@ -92,6 +92,8 @@ import androidx.media3.common.C // For C.TIME_UNSET
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.StyledPlayerView
 import java.util.concurrent.TimeUnit
+import com.lagradost.cloudstream3.utils.CastHelper // Added
+import androidx.mediarouter.app.MediaRouteButton // Added
 
 
 // AppNavigation NavHost definition
@@ -811,23 +813,25 @@ fun PlayerScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val castContext = remember { CastContext.getSharedInstance(context.applicationContext) }
+    val castHelper = remember { CastHelper(context.applicationContext) } // Instantiate CastHelper
     val playerViewModel: PlayerViewModel = viewModel(
         factory = PlayerViewModelFactory(
             context.applicationContext as android.app.Application,
             savedStateHandle,
-            castContext
+            castHelper // Pass CastHelper instance
         )
     )
     val state by playerViewModel.uiState.collectAsStateWithLifecycle()
-    val isCasting by playerViewModel.isCasting.collectAsStateWithLifecycle()
+    // Removed: val isCasting by playerViewModel.isCasting.collectAsStateWithLifecycle()
     val interactionSource = remember { MutableInteractionSource() }
 
     var showSubtitleDialog by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    val exoPlayer = remember(playerViewModel) { playerViewModel.getExoPlayerInstance() }
+    val exoPlayer = remember(playerViewModel, state.isCasting) { // Use state.isCasting
+        if (!state.isCasting) playerViewModel.getExoPlayerInstance() else null
+    }
 
     Box(
         modifier = Modifier
@@ -840,12 +844,12 @@ fun PlayerScreen(
             )
     ) {
 
-        DisposableEffect(exoPlayer, isCasting) { // Add isCasting to dependencies
+        DisposableEffect(exoPlayer, castHelper, lifecycleOwner) { // Added castHelper, lifecycleOwner from outer scope
             val lifecycleObserver = LifecycleEventObserver { _, event ->
-                if (!isCasting) { // Only control local player if not casting
+                if (!state.isCasting) { // Use state.isCasting
                     when (event) {
-                        Lifecycle.Event.ON_START -> exoPlayer?.play()
-                        Lifecycle.Event.ON_STOP -> exoPlayer?.pause()
+                        Lifecycle.Event.ON_START -> exoPlayer?.play() // Consider ViewModel handling this
+                        Lifecycle.Event.ON_STOP -> exoPlayer?.pause() // Consider ViewModel handling this
                         else -> {}
                     }
                 }
@@ -853,22 +857,23 @@ fun PlayerScreen(
             lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
             onDispose {
                 lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+                // castHelper.onCleared() // This is handled in PlayerViewModel's onCleared
             }
         }
 
-        if (isCasting) {
+        if (state.isCasting) { // Use state.isCasting
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         Icons.Filled.CastConnected,
                         contentDescription = "Casting",
-                        tint = Color.White,
+                        tint = Color.White, // Assuming dark theme or appropriate contrast
                         modifier = Modifier.size(100.dp)
                     )
                     Text(
-                        text = "Casting to ${castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName ?: "Unknown Device"}",
+                        text = "Casting to ${state.castDeviceName ?: "device"}", // Use state.castDeviceName
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White, // On black background, white is fine
+                        color = Color.White,
                         modifier = Modifier.padding(top = 16.dp)
                     )
                 }
@@ -879,17 +884,22 @@ fun PlayerScreen(
                     StyledPlayerView(ctx).apply {
                         player = exoPlayer
                         useController = false // We use our custom Compose controls
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        // state.resizeMode should be used by ViewModel or passed to StyledPlayerView if it supports dynamic update
+                        // For now, assuming ViewModel handles resize mode for ExoPlayer instance.
+                        // If direct update is needed: view.resizeMode = state.resizeMode (inside update block)
+                        resizeMode = state.resizeMode // Set initial resizeMode
                     }
+                },
+                update = { view -> // Add update block to handle resizeMode changes
+                    view.resizeMode = state.resizeMode
+                    view.player = exoPlayer // Ensure player is correctly set on recomposition
                 },
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            // This case should ideally not happen if local player is expected or casting state is clear
-            // Or it's the case when isCasting is true, and local player is not needed.
-            if (!isCasting) { // Only show "Player initializing" if not casting
+            if (!state.isCasting) { // Use state.isCasting
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Player initializing or error...", color = Color.White, fontSize = 18.sp)
+                    Text("Player initializing or error...", color = Color.White, fontSize = 18.sp) // Ensure contrast
                 }
             }
         }
@@ -924,28 +934,40 @@ fun PlayerScreen(
                         }
                     },
                     actions = {
+                        // Cast Button
+                        AndroidView(
+                            factory = { ctx ->
+                                MediaRouteButton(ctx).apply {
+                                    // remoteIndicatorColor = ContextCompat.getColor(ctx, R.color.your_cast_icon_tint)
+                                }
+                            },
+                            update = { mediaRouteButton ->
+                                val castContextInstance = castHelper.getCastContext()
+                                if (castContextInstance != null) {
+                                     try {
+                                         com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(context.applicationContext, mediaRouteButton)
+                                     } catch (e: Exception) {
+                                         Log.e("PlayerScreen", "Failed to set up MediaRouteButton", e)
+                                     }
+                                }
+                            },
+                            modifier = Modifier.size(48.dp)
+                        )
 
                         IconButton(onClick = {
-                            if (!isCasting) showSubtitleDialog = true
+                            if (!state.isCasting) showSubtitleDialog = true // Use state.isCasting
                             else Log.d("PlayerScreen", "Subtitle selection disabled while casting.")
                         }) {
-                            Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
+                            Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White) // Ensure tint is appropriate
                         }
                         IconButton(onClick = {
-                            if (!isCasting) showQualityDialog = true
+                            if (!state.isCasting) showQualityDialog = true // Use state.isCasting
                             else Log.d("PlayerScreen", "Quality selection disabled while casting.")
                         }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
-
-                        IconButton(onClick = { /* TODO: Show subtitle selection */ }) {
-                            Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        IconButton(onClick = { /* TODO: Show quality selection */ }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
-
+                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White) // Ensure tint is appropriate
                         }
                         var showPlayerMenu by remember { mutableStateOf(false) }
-                        val context = LocalContext.current
+                        // val context = LocalContext.current // Already available in PlayerScreen scope
                         val currentPlayingUrl = "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
 
                         IconButton(onClick = { showPlayerMenu = true }) {
@@ -1052,7 +1074,12 @@ fun PlayerScreen(
 
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+            }
+        }
 
+        if (showSubtitleDialog && !state.isCasting) { // Use state.isCasting
+            val subtitleItems = state.availableSubtitles.map { sub ->
+                sub.id to (sub.language ?: "Unknown")
             }
             SelectionDialog(
                 title = "Select Subtitle",
@@ -1066,10 +1093,10 @@ fun PlayerScreen(
             )
         }
 
-        if (showQualityDialog && !isCasting) {
+        if (showQualityDialog && !state.isCasting) { // Use state.isCasting
             val qualityItems = mutableListOf<Pair<String, String>>()
             // Assuming null trackId in selectVideoQuality means "Auto"
-            qualityItems.add("auto" to "Auto")
+            qualityItems.add("auto" to "Auto") // Ensure "auto" is a valid ID or handle null appropriately
             qualityItems.addAll(state.availableQualities.map { q ->
                 q.id to q.label
             })
@@ -1077,9 +1104,9 @@ fun PlayerScreen(
             SelectionDialog(
                 title = "Select Quality",
                 items = qualityItems,
-                selectedItemId = state.selectedQualityTrackId ?: "auto",
+                selectedItemId = state.selectedQualityTrackId ?: "auto", // Default to "auto" if null
                 onItemSelected = { trackId ->
-                    if (trackId == "auto") playerViewModel.selectVideoQuality(null)
+                    if (trackId == "auto") playerViewModel.selectVideoQuality(null) // Pass null for auto
                     else playerViewModel.selectVideoQuality(trackId)
                     showQualityDialog = false
                 },
