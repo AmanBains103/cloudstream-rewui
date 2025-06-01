@@ -15,8 +15,6 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.utils.txt
-// import com.lagradost.cloudstream3.utils.AppContextUtils.createNotificationChannel // Replaced with direct implementation
-// import com.lagradost.cloudstream3.utils.AppContextUtils.getApiDubstatusSettings // Replaced with fallback
 import com.lagradost.cloudstream3.utils.Coroutines.ioWork
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.DataStoreHelper.getAllSubscriptions
@@ -120,7 +118,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
                     SUBSCRIPTION_NOTIFICATION_ID,
                     progressNotificationBuilder.build(),
                     FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                ) else ForegroundInfo(SUBSCRIPTION_NOTIFICATION_ID, progressNotificationBuilder.build(),)
+                ) else ForegroundInfo(SUBSCRIPTION_NOTIFICATION_ID, progressNotificationBuilder.build())
             setForeground(foregroundInfo)
 
             val subscriptions = getAllSubscriptions()

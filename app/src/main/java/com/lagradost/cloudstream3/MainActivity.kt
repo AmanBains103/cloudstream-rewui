@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.util.Log // Added for logging
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.rememberInfiniteTransition // Added for animations
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -17,16 +16,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState // Added for collecting flows
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale // Added for Image ContentScale
-import androidx.compose.ui.platform.LocalConfiguration // Added for observing configuration changes
-// import androidx.compose.ui.platform.LocalContext // Not strictly needed for this setup if context is passed carefully
-import androidx.compose.ui.res.stringResource // Added for string resources
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.viewmodel.compose.viewModel // Added for ViewModel access
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added for collecting lifecycle-aware flows
 import androidx.mediarouter.app.MediaRouteButton
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -40,10 +34,7 @@ import com.lagradost.cloudstream3.ui.AppNavigation
 import com.lagradost.cloudstream3.ui.bottomNavItems
 import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
 import com.lagradost.cloudstream3.utils.CastSessionManagerListener
-// Assuming AcraApplication and other utils will be imported specifically where used,
-// but adding AcraApplication as it was mentioned for static key access.
-import com.lagradost.cloudstream3.AcraApplication
-// import com.lagradost.cloudstream3.utils.UIHelper // Example if UIHelper utils are needed
+
 
 class MainActivity : ComponentActivity() {
     private lateinit var castContext: CastContext
@@ -83,17 +74,11 @@ class MainActivity : ComponentActivity() {
 fun CloudstreamApp() {
     CloudstreamTheme {
         val navController = rememberAnimatedNavController()
-        // val currentConfig = LocalConfiguration.current // Example of accessing configuration
-
-        // Example: Obtain a ViewModel
-        // val homeViewModel: HomeViewModel = viewModel()
-        // val isCasting by castContext.sessionManager.currentCastSession?.let { /* flow logic */ }?.collectAsStateWithLifecycle(initialValue = false)
 
 
         Scaffold(
             topBar = {
                 TopAppBar(
-                    // title = { Text(stringResource(id = R.string.app_name)) }, // Example of using stringResource
                     title = { Text("Cloudstream") }, // Keeping original simple title
                     actions = {
                         AndroidView(factory = { ctx ->
