@@ -22,9 +22,7 @@ import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.APIHolder.removePluginMapping
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+import com.lagradost.cloudstream3.AcraApplication
 import com.lagradost.cloudstream3.AllLanguagesName
 import com.lagradost.cloudstream3.AutoDownloadMode
 import com.lagradost.cloudstream3.MainAPI
@@ -117,10 +115,10 @@ object PluginManager {
             if (data.isOnline) {
                 val plugins = getPluginsOnline()
                 val newPlugins = plugins.filter { it.filePath != data.filePath } + data
-                AcraApplication.setKey(PLUGINS_KEY, newPlugins)
+                setKey(PLUGINS_KEY, newPlugins)
             } else {
                 val plugins = getPluginsLocal()
-                AcraApplication.setKey(PLUGINS_KEY_LOCAL, plugins.filter { it.filePath != data.filePath } + data)
+                setKey(PLUGINS_KEY_LOCAL, plugins.filter { it.filePath != data.filePath } + data)
             }
         }
     }
@@ -130,10 +128,10 @@ object PluginManager {
         lock.withLock {
             if (data.isOnline) {
                 val plugins = getPluginsOnline().filter { it.url != data.url }
-                AcraApplication.setKey(PLUGINS_KEY, plugins)
+                setKey(PLUGINS_KEY, plugins)
             } else {
                 val plugins = getPluginsLocal().filter { it.filePath != data.filePath }
-                AcraApplication.setKey(PLUGINS_KEY_LOCAL, plugins)
+                setKey(PLUGINS_KEY_LOCAL, plugins)
             }
         }
     }
@@ -147,7 +145,7 @@ object PluginManager {
             normalSafeApiCall {
                 if (file.exists()) file.deleteRecursively()
             }
-            AcraApplication.setKey(PLUGINS_KEY, plugins)
+            setKey(PLUGINS_KEY, plugins)
         }
     }
 
@@ -166,11 +164,11 @@ object PluginManager {
 
 
     fun getPluginsOnline(): Array<PluginData> {
-        return AcraApplication.getKey(PLUGINS_KEY) ?: emptyArray()
+        return getKey(PLUGINS_KEY) ?: emptyArray()
     }
 
     fun getPluginsLocal(): Array<PluginData> {
-        return AcraApplication.getKey(PLUGINS_KEY_LOCAL) ?: emptyArray()
+        return getKey(PLUGINS_KEY_LOCAL) ?: emptyArray()
     }
 
     private val CLOUD_STREAM_FOLDER =
@@ -264,7 +262,7 @@ object PluginManager {
         _DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
         afterPluginsLoadedEvent.invoke(false)
 
-        val urls = (AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES
 
         val onlinePlugins = urls.toList().apmap {
@@ -334,7 +332,7 @@ object PluginManager {
     @Suppress("FunctionName")
     fun _DO_NOT_CALL_FROM_A_PLUGIN_downloadNotExistingPluginsAndLoad(activity: Activity, mode: AutoDownloadMode) {
         val newDownloadPlugins = mutableListOf<String>()
-        val urls = (AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES
         val onlinePlugins = urls.toList().apmap {
             getRepoPlugins(it.url)?.toList() ?: emptyList()
@@ -489,7 +487,7 @@ object PluginManager {
         }
 
         // Make sure all local plugins are fully refreshed.
-        AcraApplication.removeKey(PLUGINS_KEY_LOCAL)
+        removeKey(PLUGINS_KEY_LOCAL)
 
         sortedPlugins?.sortedBy { it.name }?.apmap { file ->
             try {
@@ -765,7 +763,7 @@ object PluginManager {
         _DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
         afterPluginsLoadedEvent.invoke(false)
 
-        val urls = (AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()) + PREBUILT_REPOSITORIES
+        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()) + PREBUILT_REPOSITORIES
         val onlinePlugins = urls.toList().apmap {
             getRepoPlugins(it.url)?.toList() ?: emptyList()
         }.flatten().distinctBy { it.second.url }
