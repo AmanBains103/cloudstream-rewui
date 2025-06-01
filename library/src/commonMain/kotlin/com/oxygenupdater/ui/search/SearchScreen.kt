@@ -32,8 +32,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.oxygenupdater.ui.theme.AppTheme
-import kotlinx.coroutines.delay // Ensure this import is present
+// import com.oxygenupdater.ui.theme.AppTheme // AppTheme import removed
+import kotlinx.coroutines.delay
 
 data class SearchResultItem(val id: Int, val title: String, val description: String)
 
@@ -52,92 +52,84 @@ internal fun filterSearchResults(
 
 @Composable
 fun SearchScreen() {
-    AppTheme {
-        val haptic = LocalHapticFeedback.current
-        Column(modifier = Modifier.fillMaxSize()) {
-            var searchQuery by remember { mutableStateOf("") }
-            var debouncedQuery by remember { mutableStateOf("") }
-            var filteredItems by remember(debouncedQuery) { mutableStateOf(emptyList<SearchResultItem>()) }
-            var isLoading by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    Column(modifier = Modifier.fillMaxSize()) {
+        var searchQuery by remember { mutableStateOf("") }
+        var debouncedQuery by remember { mutableStateOf("") }
+        var filteredItems by remember(debouncedQuery) { mutableStateOf(emptyList<SearchResultItem>()) }
+        var isLoading by remember { mutableStateOf(false) }
 
-            val allItems = remember {
-                List(50) { SearchResultItem(it, "Item Title $it", "This is the description for item $it") }
-            }
+        val allItems = remember {
+            List(50) { SearchResultItem(it, "Item Title $it", "This is the description for item $it") }
+        }
 
-            LaunchedEffect(searchQuery) {
-                if (searchQuery.isBlank()) {
-                    debouncedQuery = ""
-                } else {
-                    // This delay is for debouncing user input
-                    delay(500L)
-                    debouncedQuery = searchQuery
-                }
-            }
-
-            LaunchedEffect(debouncedQuery) {
-                if (debouncedQuery.isNotBlank()) {
-                    isLoading = true
-                    // Simulate network delay
-                    delay(1000L)
-                    filteredItems = filterSearchResults(debouncedQuery, allItems)
-                    isLoading = false
-                } else {
-                    filteredItems = emptyList()
-                    isLoading = false
-                }
-            }
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = { Text("Search") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search Icon") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .onFocusChanged {
-                        if (it.isFocused) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    },
-                singleLine = true
-            )
-
-            if (isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+        LaunchedEffect(searchQuery) {
+            if (searchQuery.isBlank()) {
+                debouncedQuery = ""
             } else {
-                if (debouncedQuery.isNotBlank() && filteredItems.isEmpty()) {
-                    Text(
-                        text = "No results found for \"$debouncedQuery\"",
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                delay(500L)
+                debouncedQuery = searchQuery
+            }
+        }
 
-                // AnimatedVisibility will handle the appearance/disappearance of the list
-                AnimatedVisibility(
-                    visible = filteredItems.isNotEmpty(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
+        LaunchedEffect(debouncedQuery) {
+            if (debouncedQuery.isNotBlank()) {
+                isLoading = true
+                delay(1000L)
+                filteredItems = filterSearchResults(debouncedQuery, allItems)
+                isLoading = false
+            } else {
+                filteredItems = emptyList()
+                isLoading = false
+            }
+        }
+
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = { Text("Search") },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search Icon") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .onFocusChanged {
+                    if (it.isFocused) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                },
+            singleLine = true
+        )
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            if (debouncedQuery.isNotBlank() && filteredItems.isEmpty()) {
+                Text(
+                    text = "No results found for "$debouncedQuery"",
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+            AnimatedVisibility(
+                visible = filteredItems.isNotEmpty(),
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                 ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
-                    ) {
-                        items(filteredItems, key = { it.id }) { item ->
-                            SearchResultListItem(
-                                item = item,
-                                onItemClick = { clickedItem ->
-                                    // Placeholder for item click action
-                                    println("Clicked on item: ${clickedItem.title}")
-                                }
-                            )
-                            // Add spacing between items
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
+                    items(filteredItems, key = { it.id }) { item ->
+                        SearchResultListItem(
+                            item = item,
+                            onItemClick = { clickedItem ->
+                                println("Clicked on item: ${clickedItem.title}")
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
