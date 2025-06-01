@@ -52,8 +52,7 @@ fun AppTheme(
         colorScheme = colorScheme,
         typography = AppTypography,
 
-        shapes = Shapes,
-
+        // shapes = Shapes, // Removed this line
         shapes = AppShapes,
 
         content = content
