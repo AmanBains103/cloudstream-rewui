@@ -11,22 +11,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.oxygenupdater.ui.theme.AppTheme // From library module
 
 @Composable
 fun HomeScreen(navController: NavController) {
-    AppTheme {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("Home Screen")
-            Button(onClick = { navController.navigate(Screen.Search.route) }) {
-                Text("Go to Search Screen")
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Home Screen")
+        Button(onClick = { navController.navigate(Screen.Search.route) }) {
+            Text("Go to Search Screen")
         }
     }
 }
