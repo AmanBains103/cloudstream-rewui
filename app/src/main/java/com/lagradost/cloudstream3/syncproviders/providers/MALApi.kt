@@ -4,9 +4,10 @@ import android.util.Base64
 import androidx.annotation.StringRes
 import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.openBrowser
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+import com.lagradost.cloudstream3.AcraApplication // Added for explicit calls
+// import com.lagradost.cloudstream3.AcraApplication.Companion.getKey // Covered by AcraApplication import
+// import com.lagradost.cloudstream3.AcraApplication.Companion.openBrowser // Replaced
+// import com.lagradost.cloudstream3.AcraApplication.Companion.setKey // Covered by AcraApplication import
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ShowStatus
 import com.lagradost.cloudstream3.TvType
@@ -19,7 +20,7 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-import com.lagradost.cloudstream3.utils.AppContextUtils.splitQuery
+// import com.lagradost.cloudstream3.utils.AppContextUtils.splitQuery // Replaced
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
 import java.net.URL
@@ -32,6 +33,11 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import android.content.Intent // Added for openBrowser
+import android.net.Uri // Added for openBrowser
+import java.net.URLDecoder // Added for splitQuery
+import java.util.LinkedHashMap // Added for splitQuery
+
 
 /** max 100 via https://myanimelist.net/apiconfig/references/api/v2#tag/anime */
 const val MAL_MAX_SEARCH_LIMIT = 25
@@ -56,7 +62,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
-        getKey<MalUser>(accountId, MAL_USER_KEY)?.let { user ->
+        AcraApplication.getKey<MalUser>(accountId, MAL_USER_KEY)?.let { user ->
             return AuthAPI.LoginInfo(
                 profilePicture = user.picture,
                 name = user.name,
@@ -67,7 +73,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getAuth(): String? {
-        return getKey(
+        return AcraApplication.getKey(
             accountId,
             MAL_TOKEN_KEY
         )
@@ -304,6 +310,21 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         }
     }
 
+    // Copied from AppContextUtils.kt as it's no longer available
+    private fun splitQuery(url: URL): Map<String, String> {
+        val queryPairs: MutableMap<String, String> = LinkedHashMap()
+        val query: String = url.query ?: return queryPairs
+        val pairs = query.split("&").toTypedArray()
+        for (pair in pairs) {
+            val idx = pair.indexOf("=")
+            if (idx > 0 && idx < pair.length - 1) {
+                queryPairs[URLDecoder.decode(pair.substring(0, idx), "UTF-8")] =
+                    URLDecoder.decode(pair.substring(idx + 1), "UTF-8")
+            }
+        }
+        return queryPairs
+    }
+
     override suspend fun handleRedirect(url: String): Boolean {
         val sanitizer =
             splitQuery(URL(url.replace(APP_STRING, "https").replace("/#", "?"))) // FIX ERROR
@@ -345,7 +366,15 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         val codeChallenge = codeVerifier
         val request =
             "$mainUrl/v1/oauth2/authorize?response_type=code&client_id=$key&code_challenge=$codeChallenge&state=RequestID$requestId"
-        openBrowser(request, activity)
+
+        val context = activity ?: AcraApplication.context
+        context?.let {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request))
+            if (activity == null) { // If using application context, add NEW_TASK flag
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            it.startActivity(intent)
+        }
     }
 
     private var requestId = 0
@@ -355,9 +384,9 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         try {
             if (response != "") {
                 val token = parseJson<ResponseToken>(response)
-                setKey(accountId, MAL_UNIXTIME_KEY, (token.expiresIn + unixTime))
-                setKey(accountId, MAL_REFRESH_TOKEN_KEY, token.refreshToken)
-                setKey(accountId, MAL_TOKEN_KEY, token.accessToken)
+                AcraApplication.setKey(accountId, MAL_UNIXTIME_KEY, (token.expiresIn + unixTime))
+                AcraApplication.setKey(accountId, MAL_REFRESH_TOKEN_KEY, token.refreshToken)
+                AcraApplication.setKey(accountId, MAL_TOKEN_KEY, token.accessToken)
                 requireLibraryRefresh = true
             }
         } catch (e: Exception) {
@@ -372,7 +401,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
                 data = mapOf(
                     "client_id" to key,
                     "grant_type" to "refresh_token",
-                    "refresh_token" to getKey(
+                    "refresh_token" to AcraApplication.getKey(
                         accountId,
                         MAL_REFRESH_TOKEN_KEY
                     )!!
@@ -485,14 +514,14 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     private fun getMalAnimeListCached(): Array<Data>? {
-        return getKey(MAL_CACHED_LIST) as? Array<Data>
+        return AcraApplication.getKey(MAL_CACHED_LIST) as? Array<Data>
     }
 
     private suspend fun getMalAnimeListSmart(): Array<Data>? {
         if (getAuth() == null) return null
         return if (requireLibraryRefresh) {
             val list = getMalAnimeList()
-            setKey(MAL_CACHED_LIST, list)
+            AcraApplication.setKey(MAL_CACHED_LIST, list)
             list
         } else {
             getMalAnimeListCached()
@@ -631,7 +660,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private suspend fun checkMalToken() {
-        if (unixTime > (getKey(
+        if (unixTime > (AcraApplication.getKey(
                 accountId,
                 MAL_UNIXTIME_KEY
             ) ?: 0L)
@@ -651,7 +680,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
 
         val user = parseJson<MalUser>(res)
         if (setSettings) {
-            setKey(accountId, MAL_USER_KEY, user)
+            AcraApplication.setKey(accountId, MAL_USER_KEY, user)
             registerAccount()
         }
         return user

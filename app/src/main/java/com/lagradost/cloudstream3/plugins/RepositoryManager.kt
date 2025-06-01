@@ -71,13 +71,13 @@ data class SitePlugin(
 object RepositoryManager {
     const val ONLINE_PLUGINS_FOLDER = "Extensions"
     val PREBUILT_REPOSITORIES: Array<RepositoryData> by lazy {
-        getKey("PREBUILT_REPOSITORIES") ?: emptyArray()
+        AcraApplication.getKey("PREBUILT_REPOSITORIES") ?: emptyArray()
     }
     private val GH_REGEX = Regex("^https://raw.githubusercontent.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/(.*)$")
 
     /* Convert raw.githubusercontent.com urls to cdn.jsdelivr.net if enabled in settings */
     fun convertRawGitUrl(url: String): String {
-        if (getKey<Boolean>(context!!.getString(R.string.jsdelivr_proxy_key)) != true) return url
+        if (AcraApplication.getKey<Boolean>(AcraApplication.context!!.getString(R.string.jsdelivr_proxy_key)) != true) return url
         val match = GH_REGEX.find(url) ?: return url
         val (user, repo, rest) = match.destructured
         return "https://cdn.jsdelivr.net/gh/$user/$repo@$rest"
@@ -158,7 +158,7 @@ object RepositoryManager {
     }
 
     fun getRepositories(): Array<RepositoryData> {
-        return getKey(REPOSITORIES_KEY) ?: emptyArray()
+        return AcraApplication.getKey(REPOSITORIES_KEY) ?: emptyArray()
     }
 
     // Don't want to read before we write in another thread
@@ -167,7 +167,7 @@ object RepositoryManager {
         repoLock.withLock {
             val currentRepos = getRepositories()
             // No duplicates
-            setKey(REPOSITORIES_KEY, (currentRepos + repository).distinctBy { it.url })
+            AcraApplication.setKey(REPOSITORIES_KEY, (currentRepos + repository).distinctBy { it.url })
         }
     }
 
@@ -178,10 +178,10 @@ object RepositoryManager {
         val extensionsDir = File(context.filesDir, ONLINE_PLUGINS_FOLDER)
 
         repoLock.withLock {
-            val currentRepos = getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
+            val currentRepos = AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
             // No duplicates
             val newRepos = currentRepos.filter { it.url != repository.url }
-            setKey(REPOSITORIES_KEY, newRepos)
+            AcraApplication.setKey(REPOSITORIES_KEY, newRepos)
         }
 
         val file = File(

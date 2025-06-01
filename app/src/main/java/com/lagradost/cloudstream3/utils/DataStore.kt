@@ -35,7 +35,7 @@ class PreferenceDelegate<T : Any>(
     private var cache: T? = null
 
     operator fun getValue(self: Any?, property: KProperty<*>) =
-        cache ?: getKeyClass(key, klass.java).also { newCache -> cache = newCache } ?: default
+        cache ?: AcraApplication.getKeyClass(key, klass.java).also { newCache -> cache = newCache } ?: default
 
     operator fun setValue(
         self: Any?,
@@ -44,9 +44,9 @@ class PreferenceDelegate<T : Any>(
     ) {
         cache = t
         if (t == null) {
-            removeKey(key)
+            AcraApplication.removeKey(key)
         } else {
-            setKeyClass(key, t)
+            AcraApplication.setKeyClass(key, t)
         }
     }
 }

@@ -102,31 +102,9 @@ class DetailsViewModel(
         _uiState.update { it.copy(selectedSeasonNumber = seasonNumber) }
     }
 
-    fun playEpisode(episodeId: String, episodeTitle: String?) {
-        // In a real app, this would navigate to the player or start playback.
-        // For now, just log the action.
-        Log.d("DetailsViewModel", "Attempting to play episode: ID = $episodeId, Title = $episodeTitle")
-        // Potentially update some UI state if needed, e.g., marking episode as watched or currently playing.
-    }
-
-    fun playFirstEpisode() {
-        val details = _uiState.value.details ?: return
-        val episodeToPlay = if (details.seasons.isNullOrEmpty()) {
-            // It's a movie or single content, "play" the main item
-            null // Or handle movie playback differently
-        } else {
-            details.seasons.firstOrNull()?.episodes?.firstOrNull()
-        }
-
-        if(episodeToPlay != null) {
-            playEpisode(episodeToPlay.id, episodeToPlay.title)
-        } else if (details.seasons.isNullOrEmpty()) {
-            // This is a movie, play the movie itself
-             Log.d("DetailsViewModel", "Attempting to play movie: ${details.item.name}")
-        } else {
-            Log.d("DetailsViewModel", "No episode found to play as first episode.")
-        }
-    }
+    // playEpisode and playFirstEpisode are removed as navigation is handled by DetailsScreen via callbacks.
+    // ViewModel's role would be to provide necessary data for navigation (e.g., first episode ID)
+    // or update state upon playback events, which is not the focus of this refactor.
 
     fun toggleWatchlist() {
         val currentStatus = _uiState.value.isWatchlisted

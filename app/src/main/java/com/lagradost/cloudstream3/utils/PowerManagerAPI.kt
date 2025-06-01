@@ -8,10 +8,11 @@ import android.os.Build.VERSION.SDK_INT
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast // Added for showToast
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.BuildConfig
-import com.lagradost.cloudstream3.CommonActivity.showToast
+// import com.lagradost.cloudstream3.CommonActivity.showToast // Replaced with direct Toast.makeText
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.settings.Globals.PHONE
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
@@ -73,9 +74,9 @@ object BatteryOptimizationChecker {
         } catch (t: Throwable) {
             Log.e(TAG, "Unable to invoke APP_DETAILS intent", t)
             if (t is ActivityNotFoundException) {
-                showToast("Exception: Activity Not Found")
+                Toast.makeText(this, "Exception: Activity Not Found", Toast.LENGTH_SHORT).show()
             } else {
-                showToast(R.string.app_info_intent_error)
+                Toast.makeText(this, R.string.app_info_intent_error, Toast.LENGTH_SHORT).show()
             }
         }
     }

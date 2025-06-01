@@ -66,7 +66,7 @@ object VotingApi { // please do not cheat the votes lol
             }
 
     fun hasVoted(pluginUrl: String) =
-        getKey("cs3-votes/${transformUrl(pluginUrl)}") ?: false
+        AcraApplication.getKey("cs3-votes/${transformUrl(pluginUrl)}") ?: false
 
     fun canVote(pluginUrl: String): Boolean {
         return PluginManager.urlPlugins.contains(pluginUrl)
@@ -94,7 +94,7 @@ object VotingApi { // please do not cheat the votes lol
 
 
             if (writeVote(pluginUrl)) {
-                setKey("cs3-votes/${transformUrl(pluginUrl)}", true)
+                AcraApplication.setKey("cs3-votes/${transformUrl(pluginUrl)}", true)
                 votesCache[pluginUrl] = votesCache[pluginUrl]?.plus(1) ?: 1
             }
 

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3Api::class) // Added OptIn for Material3 components
 package com.lagradost.cloudstream3.ui.settings
 
 import androidx.compose.foundation.clickable

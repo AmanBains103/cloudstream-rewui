@@ -15,11 +15,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
+import com.google.android.gms.cast.MediaError // Already used, ensure import
+import com.google.android.gms.cast.MediaSeekOptions // Already used, ensure import
+import com.google.android.gms.cast.MediaMetadata // Added
+import com.google.android.gms.cast.MediaInfo // Added
+import com.google.android.gms.cast.MediaLoadRequestData // Added
 // Removed: com.google.android.gms.cast.framework.CastContext
 // Removed: com.google.android.gms.cast.framework.CastSession
 // Removed: com.google.android.gms.cast.framework.SessionManagerListener
 // Removed: com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.lagradost.cloudstream3.utils.CastHelper // Added
+import androidx.media3.ui.AspectRatioFrameLayout // Added for resizeMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,16 +50,14 @@ data class PlayerControlsState(
     val title: String = "Loading...",
     val episodeTitle: String? = null, // For TV shows
     val isBuffering: Boolean = true,
-
-    val showControls: Boolean = true,
-    val error: String? = null,
+    // val showControls: Boolean = true, // Duplicate removed
+    // val error: String? = null, // Duplicate removed
     val isCasting: Boolean = false, // Added
-    val castDeviceName: String? = null // Added
-
-    val showControls: Boolean = true, // Player controls visibility
-    val error: String? = null,
-    val isFullscreen: Boolean = false // State for fullscreen mode
-
+    val castDeviceName: String? = null, // Added
+    val showControls: Boolean = true, // Player controls visibility - Kept this one
+    val error: String? = null, // Kept this one
+    val isFullscreen: Boolean = false, // State for fullscreen mode
+    val resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT // Added resizeMode
 )
 
 class PlayerViewModel(
