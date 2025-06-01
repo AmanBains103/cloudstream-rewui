@@ -2,9 +2,18 @@ package com.lagradost.cloudstream3.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +43,7 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
-        LazyColumn(
+        androidx.compose.foundation.lazy.LazyColumn(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
@@ -62,7 +71,7 @@ fun SettingsScreen(
                 Text(
                     text = "Other settings (e.g., UI, Player, Subtitles) will be re-implemented here.",
                     modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.caption
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
         }
@@ -94,9 +103,9 @@ fun SettingItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.subtitle1)
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
             if (description != null) {
-                Text(text = description, style = MaterialTheme.typography.body2, modifier = Modifier.padding(top = 4.dp))
+                Text(text = description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -117,9 +126,9 @@ fun SettingItemSwitch(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.subtitle1)
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
             if (description != null) {
-                Text(text = description, style = MaterialTheme.typography.body2, modifier = Modifier.padding(top = 4.dp))
+                Text(text = description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             }
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
@@ -151,7 +160,7 @@ fun ThemeSelectionDialog(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(theme.name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-                            .replace(Regex("([a-z])([A-Z])"), "$1 $2"))
+                            .replace(Regex("([a-z])([A-Z])"), "$1 $2"), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
