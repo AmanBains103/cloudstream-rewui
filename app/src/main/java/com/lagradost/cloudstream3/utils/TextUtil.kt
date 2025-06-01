@@ -9,7 +9,10 @@ import androidx.core.view.isVisible
 import android.text.Html // Added for Html.fromHtml
 import android.os.Build // Added for API level check for Html.fromHtml
 import com.lagradost.cloudstream3.mvvm.logError
-// import com.lagradost.cloudstream3.utils.AppContextUtils.html // Removed
+
+import android.os.Build // Added for Html.fromHtml
+import android.text.Html // Added for Html.fromHtml
+
 
 sealed class UiText {
     companion object {
@@ -121,10 +124,12 @@ fun TextView?.setTextHtml(text: UiText?) {
     } else {
         val str = text.asStringNull(context)
         this.isGone = str.isNullOrBlank()
-        // Replace str.html() with Html.fromHtml
+
+
         if (str != null) {
             this.text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                Html.fromHtml(str, Html.FROM_HTML_MODE_LEGACY)
+                Html.fromHtml(str, Html.FROM_HTML_MODE_COMPACT)
+
             } else {
                 @Suppress("DEPRECATION")
                 Html.fromHtml(str)

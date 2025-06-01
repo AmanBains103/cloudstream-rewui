@@ -7,7 +7,6 @@ import com.lagradost.cloudstream3.*
 import android.content.Intent // Added for openBrowser
 import android.net.Uri // Added for openBrowser
 import com.lagradost.cloudstream3.AcraApplication // Ensured AcraApplication import
-// import com.lagradost.cloudstream3.AcraApplication.Companion.openBrowser // Replaced with custom
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.mvvm.suspendSafeApiCall
 import com.lagradost.cloudstream3.syncproviders.AccountManager
@@ -17,7 +16,6 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-// import com.lagradost.cloudstream3.utils.AppContextUtils.splitQuery // Replaced with local implementation
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.AppUtils.toJson
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
@@ -45,10 +43,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
         // context.getUser(true)?.
-        AcraApplication.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.let { user ->
+        AcraApplication.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.let { user -> // AcraApplication.getKey is fine if specific members aren't imported
             return AuthAPI.LoginInfo(
-                profilePicture = user.picture,
-                name = user.name,
+                profilePicture = user.picture, // Assuming AniListUser has 'picture'
+                name = user.name, // Assuming AniListUser has 'name'
                 accountIndex = accountIndex
             )
         }
@@ -62,7 +60,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     override fun authenticate(activity: FragmentActivity?) {
         val request = "https://anilist.co/api/v2/oauth/authorize?client_id=$key&response_type=token"
-        val context = activity ?: AcraApplication.context
+        val context = activity ?: AcraApplication.context?.get() // Use .get() for WeakReference
         context?.let {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request))
             if (activity == null) { // If using application context, add NEW_TASK flag
@@ -494,7 +492,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun checkToken(): Boolean {
-        return unixTime > AcraApplication.getKey(
+        return unixTime > AcraApplication.getKey<Long>( // Explicit type for getKey
             accountId,
             ANILIST_UNIXTIME_KEY, 0L
         )!!
@@ -548,7 +546,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getAuth(): String? {
-        return AcraApplication.getKey(
+        return AcraApplication.getKey<String>( // Explicit type for getKey, assuming String token
             accountId,
             ANILIST_TOKEN_KEY
         )

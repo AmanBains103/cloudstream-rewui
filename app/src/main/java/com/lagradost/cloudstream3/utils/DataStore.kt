@@ -37,7 +37,9 @@ class PreferenceDelegate<T : Any>(
     private var cache: T? = null
 
     operator fun getValue(self: Any?, property: KProperty<*>) =
-        cache ?: AcraApplication.context?.getKey(key, klass.java).also { newCache -> cache = newCache } ?: default
+
+        cache ?: getKeyClass(key, klass.java).also { newCache -> cache = newCache } ?: default
+
 
     operator fun setValue(
         self: Any?,
@@ -45,6 +47,7 @@ class PreferenceDelegate<T : Any>(
         t: T?
     ) {
         cache = t
+
         // Ensure AcraApplication.context is not null before trying to use it.
         AcraApplication.context?.let { ctx ->
             if (t == null) {
@@ -54,6 +57,7 @@ class PreferenceDelegate<T : Any>(
                 // The existing DataStore.setKey<T>(path: String, value: T) should work.
                 ctx.setKey(key, t)
             }
+
         }
     }
 }
