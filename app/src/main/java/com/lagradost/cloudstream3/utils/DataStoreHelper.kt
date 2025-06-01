@@ -128,6 +128,15 @@ object DataStoreHelper {
             _resultsSortingMode = value.ordinal
         }
 
+    enum class AppTheme {
+        LightTheme,
+        DarkTheme,
+        SystemDefault
+    }
+
+    var appTheme: AppTheme by UserPreferenceDelegate("app_theme", AppTheme.SystemDefault)
+    var dynamicColorEnabled: Boolean by UserPreferenceDelegate("dynamic_color_enabled", true)
+
     data class Account(
         @JsonProperty("keyIndex")
         val keyIndex: Int,
