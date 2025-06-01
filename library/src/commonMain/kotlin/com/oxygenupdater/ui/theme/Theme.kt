@@ -51,7 +51,11 @@ fun AppTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = AppTypography,
+
+        shapes = Shapes,
+
         shapes = AppShapes,
+
         content = content
     )
 }

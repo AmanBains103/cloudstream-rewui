@@ -4,6 +4,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
+
+val Shapes = Shapes(
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp)
+)
+
 val AppShapes = Shapes(
     small = RoundedCornerShape(4.dp),
     medium = RoundedCornerShape(8.dp),
@@ -20,3 +27,4 @@ val CardShape = RoundedCornerShape(12.dp) // Example: 12dp rounded corners for c
 // If you need to pass them via MaterialTheme, you might need to extend the Shapes class
 // or handle them differently in your theme setup.
 // For now, keeping them separate as top-level vals.
+

@@ -22,6 +22,12 @@ junitVersion = "1.2.1"
 juniversalchardet = "2.5.0"
 kotlinGradlePluginVersion = "2.1.10"
 # kotlinCompilerExtensionVersion = "1.5.1" # Ensure this or similar is removed if present
+compose-compiler = "1.5.10" # Updated compose compiler version
+compose-foundation = "1.6.7" # Added
+compose-runtime = "1.6.7" # Added
+androidx-compose-ui = "1.6.7" # Added
+androidx-compose-material3 = "1.2.1" # Added
+androidx-compose-ui-tooling-preview = "1.6.7" # Added
 kotlinxCoroutinesCore = "1.10.1"
 lifecycleLivedataKtx = "2.8.7"
 lifecycleViewmodelKtx = "2.8.7"
@@ -51,18 +57,20 @@ jvmTarget = "1.8"
 minSdk = "21"
 compileSdk = "35"
 targetSdk = "35"
-composeBom = "2023.08.00"
+# composeBom = "2023.08.00" # Removed as we are defining versions explicitly
 activityCompose = "1.7.0"
 lifecycleViewmodelCompose = "2.6.2"
 
 
 [libraries]
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
-androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
-androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
-androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
-androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+# androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" } # Removed
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "androidx-compose-ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" } # Assuming this can stay on BOM or needs its own version if used
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "androidx-compose-ui-tooling-preview" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "compose-foundation" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "androidx-compose-material3" }
+androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "compose-runtime" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 acra-core = { module = "ch.acra:acra-core", version.ref = "acraCore" }
