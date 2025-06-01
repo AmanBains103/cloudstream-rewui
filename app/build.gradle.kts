@@ -208,7 +208,7 @@ dependencies {
 
     // Cast
     // TODO: Check for a newer version or if it's managed by a BOM.
-    implementation("com.google.android.gms:play-services-cast-framework:21.3.0")
+    implementation(libs.play.services.cast.framework)
 
     // PlayBack
     implementation(libs.colorpicker) // Subtitle Color Picker
