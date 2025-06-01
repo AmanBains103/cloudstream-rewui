@@ -169,8 +169,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    // TODO: Accompanist navigation animation is old, consider alternatives or remove.
-    implementation("com.google.accompanist:accompanist-navigation-animation:0.32.0")
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)
@@ -207,8 +205,7 @@ dependencies {
     // implementation("androidx.media3:media3-ui:1.1.1")
 
     // Cast
-    // TODO: Check for a newer version or if it's managed by a BOM.
-    implementation("com.google.android.gms:play-services-cast-framework:21.3.0")
+    implementation(libs.play.services.cast.framework)
 
     // PlayBack
     implementation(libs.colorpicker) // Subtitle Color Picker

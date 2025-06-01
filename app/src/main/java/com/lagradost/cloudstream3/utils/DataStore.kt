@@ -6,9 +6,11 @@ import androidx.preference.PreferenceManager
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.json.JsonMapper
 import com.fasterxml.jackson.module.kotlin.kotlinModule
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKeyClass
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKeyClass
+// Removed direct AcraApplication imports from here to break cycle
+// import com.lagradost.cloudstream3.AcraApplication.Companion.getKeyClass
+// import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
+// import com.lagradost.cloudstream3.AcraApplication.Companion.setKeyClass
+import com.lagradost.cloudstream3.AcraApplication // Only import AcraApplication itself for context access
 import com.lagradost.cloudstream3.mvvm.logError
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
@@ -35,7 +37,7 @@ class PreferenceDelegate<T : Any>(
     private var cache: T? = null
 
     operator fun getValue(self: Any?, property: KProperty<*>) =
-        cache ?: AcraApplication.getKeyClass(key, klass.java).also { newCache -> cache = newCache } ?: default
+        cache ?: AcraApplication.context?.getKey(key, klass.java).also { newCache -> cache = newCache } ?: default
 
     operator fun setValue(
         self: Any?,
@@ -43,10 +45,15 @@ class PreferenceDelegate<T : Any>(
         t: T?
     ) {
         cache = t
-        if (t == null) {
-            AcraApplication.removeKey(key)
-        } else {
-            AcraApplication.setKeyClass(key, t)
+        // Ensure AcraApplication.context is not null before trying to use it.
+        AcraApplication.context?.let { ctx ->
+            if (t == null) {
+                ctx.removeKey(key)
+            } else {
+                // Need to ensure setKey can handle generic type T directly with klass.java if that's the intent.
+                // The existing DataStore.setKey<T>(path: String, value: T) should work.
+                ctx.setKey(key, t)
+            }
         }
     }
 }

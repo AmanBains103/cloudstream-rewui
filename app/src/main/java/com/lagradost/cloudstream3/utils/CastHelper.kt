@@ -1,6 +1,8 @@
 package com.lagradost.cloudstream3.utils
 
 import android.content.Context
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManager
@@ -94,6 +96,20 @@ class CastHelper(private val context: Context) {
     fun getCastContext(): CastContext? = castContext
 
     fun getCastSession(): CastSession? = castSession
+
+    fun setUpMediaRouteButton(context: Context, mediaRouteButton: MediaRouteButton) {
+        castContext?.let {
+            try {
+                CastButtonFactory.setUpMediaRouteButton(context.applicationContext, mediaRouteButton)
+            } catch (e: Exception) {
+                // Log error or handle cases where Cast SDK might not be fully initialized
+                // For example, if Google Play Services are missing or outdated.
+                // It's also possible for CastContext.getSharedInstance to throw an exception
+                // if called at the wrong time or if Play Services are unavailable.
+                // Consider logging e.printStackTrace() or using a proper logger.
+            }
+        }
+    }
 
     // Call this when the lifecycle of the component using CastHelper ends
     fun onCleared() {

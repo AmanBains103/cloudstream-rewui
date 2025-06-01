@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Environment
 import android.util.Log
 import android.widget.Toast
+// Import BasePlugin from the library module
+import com.lagradost.cloudstream3.plugins.BasePlugin
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
