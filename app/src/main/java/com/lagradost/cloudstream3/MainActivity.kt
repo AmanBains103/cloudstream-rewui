@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale // Added for Image ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added for collecting lifecycle-aware flows
@@ -26,11 +27,14 @@ import androidx.mediarouter.app.MediaRouteButton
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
+import coil.Coil
 import coil.compose.AsyncImage // Added for Coil image loading
+import coil.compose.LocalImageLoader
 import com.google.accompanist.navigation.animation.rememberAnimatedNavController
 import com.google.android.gms.cast.framework.CastContext
 // Removed CastSession import as CastHelper manages session details internally.
 // import com.google.android.gms.cast.framework.CastSession
+import androidx.compose.runtime.CompositionLocalProvider
 import com.lagradost.cloudstream3.ui.AppNavigation
 import com.lagradost.cloudstream3.ui.bottomNavItems
 import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
@@ -48,7 +52,11 @@ class MainActivity : ComponentActivity() {
         castHelper = CastHelper(this) // Initialize CastHelper
 
         setContent {
-            CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
+            // Retrieve the singleton ImageLoader
+            val imageLoader = Coil.imageLoader(LocalContext.current)
+            CompositionLocalProvider(LocalImageLoader provides imageLoader) {
+                CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
+            }
         }
     }
 
