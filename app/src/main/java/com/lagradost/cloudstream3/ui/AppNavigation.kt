@@ -73,6 +73,8 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.google.accompanist.navigation.animation.AnimatedNavHost
 import com.google.accompanist.navigation.animation.composable // Import composable from accompanist
+import com.lagradost.cloudstream3.ui.settings.SettingsScreen // Updated import
+import com.lagradost.cloudstream3.ui.settings.SettingsViewModel // Added import
 import coil.compose.AsyncImage // Added import
 import coil.compose.AsyncImagePainter // Added import
 import coil.request.ImageRequest // Already imported
@@ -117,7 +119,10 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
             })
         }
         composable(Screen.Library.route) { LibraryScreen() }
-        composable(Screen.Settings.route) { SettingsScreen() }
+        composable(Screen.Settings.route) {
+            val settingsViewModel: SettingsViewModel = viewModel()
+            SettingsScreen(navController = navController, viewModel = settingsViewModel)
+        }
 
         composable(
             route = Screen.Details.route,
@@ -520,157 +525,6 @@ fun LibraryScreen() {
         message = "Your library is empty. Add some of your favorite shows and movies!",
         icon = Icons.Filled.VideoLibrary
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsScreen() {
-    var isDarkMode by remember { mutableStateOf(true) }
-    var selectedLanguage by remember { mutableStateOf("English") }
-    var showLanguageDialog by remember { mutableStateOf(false) }
-    val languages = listOf("English", "Spanish", "French", "German")
-
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Settings") })
-        }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(vertical = 8.dp)
-        ) {
-            item {
-                Text(
-                    text = "Appearance",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-            }
-            item(key = "dark_mode_setting") { // Added key
-                SettingItem(
-                    icon = Icons.Filled.Brightness6,
-                    title = "Dark Mode",
-                    modifier = Modifier.animateItemPlacement( // Added modifier
-                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                    ),
-                    subtitle = if (isDarkMode) "Enabled" else "Disabled",
-                    control = {
-                        Switch(
-                            checked = isDarkMode,
-                            onCheckedChange = { isDarkMode = it }
-                        )
-                    },
-                    onClick = { isDarkMode = !isDarkMode }
-                )
-            }
-            item(key = "language_setting") { // Added key
-                SettingItem(
-                    icon = Icons.Filled.Language,
-                    title = "Language",
-                    subtitle = selectedLanguage,
-                    onClick = { showLanguageDialog = true },
-                    modifier = Modifier.animateItemPlacement( // Added modifier
-                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                    )
-                )
-            }
-            item(key = "divider_settings") { Divider(modifier = Modifier.padding(vertical = 8.dp).animateItemPlacement(animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing))) } // Added modifier
-             item(key = "about_header") { // Added key
-                Text(
-                    text = "About",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).animateItemPlacement(animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)) // Added modifier
-                )
-            }
-             item(key = "app_version_setting") { // Added key
-                SettingItem(
-                    icon = null,
-                    title = "App Version",
-                    subtitle = "1.0.0-M3 (Placeholder)",
-                    onClick = { },
-                    modifier = Modifier.animateItemPlacement( // Added modifier
-                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                    )
-                )
-            }
-        }
-    }
-
-    if (showLanguageDialog) {
-        AlertDialog(
-            onDismissRequest = { showLanguageDialog = false },
-            title = { Text("Select Language") },
-            text = {
-                LazyColumn {
-                    items(languages) { lang ->
-                        Text(
-                            text = lang,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    selectedLanguage = lang
-                                    showLanguageDialog = false
-                                }
-                                .padding(vertical = 12.dp)
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showLanguageDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-}
-
-@Composable
-fun SettingItem(
-    icon: ImageVector?,
-    title: String,
-    subtitle: String? = null,
-    control: (@Composable () -> Unit)? = null,
-    onClick: (() -> Unit)? = null
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.toggleable(
-                value = false,
-                role = Role.Button,
-                onValueChange = { onClick() }
-            ) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        onClick = onClick ?: {}
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(vertical = 8.dp)
-        ) {
-            icon?.let {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(end = 16.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            control?.let {
-                Box(modifier = Modifier.padding(start = 16.dp)) {
-                    it()
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

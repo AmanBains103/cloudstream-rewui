@@ -44,10 +44,16 @@ data class PlayerControlsState(
     val title: String = "Loading...",
     val episodeTitle: String? = null, // For TV shows
     val isBuffering: Boolean = true,
+
     val showControls: Boolean = true,
     val error: String? = null,
     val isCasting: Boolean = false, // Added
     val castDeviceName: String? = null // Added
+
+    val showControls: Boolean = true, // Player controls visibility
+    val error: String? = null,
+    val isFullscreen: Boolean = false // State for fullscreen mode
+
 )
 
 class PlayerViewModel(
@@ -474,6 +480,13 @@ class PlayerViewModel(
 
     private fun cancelControlsVisibilityTimer() {
         hideControlsJob?.cancel()
+    }
+
+    // Placeholder for fullscreen logic
+    fun toggleFullscreen() {
+        val newFullscreenState = !_uiState.value.isFullscreen
+        _uiState.value = _uiState.value.copy(isFullscreen = newFullscreenState)
+        // Actual system UI changes for fullscreen would be handled by the Activity/Composable observing this
     }
 
     private fun releasePlayer() {

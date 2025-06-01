@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.lagradost.cloudstream3.utils.DataStoreHelper // Added import
 
 private val DarkDefaultColorScheme = darkColorScheme(
     primary = DarkPrimary,
@@ -79,16 +80,27 @@ private val LightDefaultColorScheme = lightColorScheme(
 
 @Composable
 fun CloudstreamTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true, // Keep dynamic color enabled by default
+    // darkTheme: Boolean = isSystemInDarkTheme(), // Parameter removed
+    // dynamicColor: Boolean = true, // Parameter removed
     content: @Composable () -> Unit
 ) {
+    val appThemeSetting = DataStoreHelper.appTheme
+    val dynamicColorEnabledSetting = DataStoreHelper.dynamicColorEnabled
+
+    val actualDarkTheme = when (appThemeSetting) {
+        DataStoreHelper.AppTheme.LightTheme -> false
+        DataStoreHelper.AppTheme.DarkTheme -> true
+        DataStoreHelper.AppTheme.SystemDefault -> isSystemInDarkTheme()
+    }
+
+    val actualDynamicColor = dynamicColorEnabledSetting
+
     val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        actualDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (actualDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkDefaultColorScheme
+        actualDarkTheme -> DarkDefaultColorScheme
         else -> LightDefaultColorScheme
     }
     val view = LocalView.current
@@ -99,7 +111,7 @@ fun CloudstreamTheme(
             // or could use colorScheme.surface or a transparent color.
             // For now, let's try colorScheme.background for a potentially more seamless look.
             window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !actualDarkTheme
         }
     }
 
