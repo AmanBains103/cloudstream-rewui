@@ -12,7 +12,6 @@ import android.widget.Toast // Added for showToast
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.BuildConfig
-// import com.lagradost.cloudstream3.CommonActivity.showToast // Replaced with direct Toast.makeText
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.settings.Globals.PHONE
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout

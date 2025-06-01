@@ -15,8 +15,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
-import com.google.android.gms.cast.MediaError // Already used, ensure import
-import com.google.android.gms.cast.MediaSeekOptions // Already used, ensure import
+// Redundant imports removed
 import com.google.android.gms.cast.MediaMetadata // Added
 import com.google.android.gms.cast.MediaInfo // Added
 import com.google.android.gms.cast.MediaLoadRequestData // Added
@@ -370,51 +369,61 @@ class PlayerViewModel(
             return
         }
 
-        val newParametersBuilder = exoPlayer!!.trackSelectionParameters.buildUpon()
+        val parametersBuilder = exoPlayer.trackSelectionParameters.buildUpon()
         if (trackId == null || trackId == "off") {
-            newParametersBuilder.setTrackSelectionOverrides(newParametersBuilder.trackSelectionOverrides.buildUpon().remove(textGroup.mediaTrackGroup).build())
-            newParametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-             _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = "off")
+            parametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            // Optionally clear specific overrides if needed, though disabling type is usually enough
+            textGroup.let { parametersBuilder.removeOverride(it.mediaTrackGroup) }
+            _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = "off")
         } else {
-            var foundOverride: TrackSelectionOverride? = null
+            var trackIndexToSelect = -1
             for (i in 0 until textGroup.length) {
                 val formatId = textGroup.getTrackFormat(i).id ?: "${textGroup.type}_${i}"
                 if (formatId == trackId) {
-                    foundOverride = TrackSelectionOverride(textGroup.mediaTrackGroup, i)
+                    trackIndexToSelect = i
                     break
                 }
             }
-            if(foundOverride != null) {
-                newParametersBuilder.setTrackSelectionOverrides(
-                    newParametersBuilder.trackSelectionOverrides.buildUpon().add(foundOverride).build()
-                )
-                newParametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+
+            if (trackIndexToSelect != -1) {
+                val override = TrackSelectionOverride(textGroup.mediaTrackGroup, trackIndexToSelect)
+                // For subtitles, typically you add to existing overrides or replace if only one sub should be active
+                // The existing logic was to add, which can be fine if multiple subtitle tracks of different types are supported by player
+                // Or, if only one text track should be selected, clear other text overrides first.
+                // For simplicity, let's assume we replace existing text overrides.
+                val currentOverrides = exoPlayer.trackSelectionParameters.trackSelectionOverrides
+                val newOverrides = currentOverrides.buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT) // Clear other text track overrides
+                    .addOverride(override)
+                    .build()
+                parametersBuilder.setTrackSelectionOverrides(newOverrides)
+                parametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                 _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = trackId)
             } else {
-                 // Track ID not found, perhaps log an error or do nothing
-                _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = _uiState.value.selectedSubtitleTrackId) //Revert to current
+                // Track ID not found
+                _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = _uiState.value.selectedSubtitleTrackId) //Revert
             }
         }
-        exoPlayer?.trackSelectionParameters = newParametersBuilder.build()
+        exoPlayer.trackSelectionParameters = parametersBuilder.build()
         startControlsVisibilityTimer()
     }
 
     fun selectVideoQuality(trackId: String?) {
-        if (_isCasting.value) return // Quality selection on cast device is typically handled by the sender app choosing the stream or by adaptive streaming on the receiver
+        if (_isCasting.value) return
         if (exoPlayer == null) return
 
-        val videoGroup = exoPlayer?.currentTracks?.groups?.find { it.type == C.TRACK_TYPE_VIDEO }
+        val videoGroup = exoPlayer.currentTracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }
         if (videoGroup == null) {
-             _uiState.value = _uiState.value.copy(selectedQualityTrackId = null)
+            _uiState.value = _uiState.value.copy(selectedQualityTrackId = null)
             return
         }
 
-        val newParametersBuilder = exoPlayer!!.trackSelectionParameters.buildUpon()
+        val parametersBuilder = exoPlayer.trackSelectionParameters.buildUpon()
         if (trackId == null) { // Auto or default
-            newParametersBuilder.setTrackSelectionOverrides(newParametersBuilder.trackSelectionOverrides.buildUpon().remove(videoGroup.mediaTrackGroup).build())
-            _uiState.value = _uiState.value.copy(selectedQualityTrackId = null) // Represent 'auto' or 'default'
+            // Clear overrides for the video track group to enable ABR or default track selection
+            parametersBuilder.removeOverride(videoGroup.mediaTrackGroup)
+            _uiState.value = _uiState.value.copy(selectedQualityTrackId = null)
         } else {
-            var foundOverride: TrackSelectionOverride? = null
             var trackIndexToSelect = -1
             for (i in 0 until videoGroup.length) {
                 val formatId = videoGroup.getTrackFormat(i).id ?: "${videoGroup.type}_${i}"
@@ -424,18 +433,19 @@ class PlayerViewModel(
                 }
             }
 
-            if(trackIndexToSelect != -1) {
-                 foundOverride = TrackSelectionOverride(videoGroup.mediaTrackGroup, trackIndexToSelect)
-                 newParametersBuilder.setTrackSelectionOverrides(
-                    newParametersBuilder.trackSelectionOverrides.buildUpon().clear().add(foundOverride).build() // Clear others for video, usually only one active
-                )
+            if (trackIndexToSelect != -1) {
+                val override = TrackSelectionOverride(videoGroup.mediaTrackGroup, trackIndexToSelect)
+                // For video, you typically want to select only one track.
+                // So, create new overrides with just this one.
+                val newOverrides = TrackSelectionOverrides.Builder().addOverride(override).build()
+                parametersBuilder.setTrackSelectionOverrides(newOverrides)
                 _uiState.value = _uiState.value.copy(selectedQualityTrackId = trackId)
             } else {
-                 // Track ID not found
-                _uiState.value = _uiState.value.copy(selectedQualityTrackId = _uiState.value.selectedQualityTrackId)
+                // Track ID not found
+                _uiState.value = _uiState.value.copy(selectedQualityTrackId = _uiState.value.selectedQualityTrackId) //Revert
             }
         }
-        exoPlayer?.trackSelectionParameters = newParametersBuilder.build()
+        exoPlayer.trackSelectionParameters = parametersBuilder.build()
         startControlsVisibilityTimer()
     }
 

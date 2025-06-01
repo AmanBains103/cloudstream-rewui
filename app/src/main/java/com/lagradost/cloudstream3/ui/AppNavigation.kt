@@ -56,7 +56,6 @@ import androidx.navigation.navArgument
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter // Added
 import coil.request.ImageRequest
-// import coil.size.Scale // Not directly used, ContentScale from compose.ui.layout is used
 import com.google.accompanist.navigation.animation.AnimatedNavHost
 import com.google.accompanist.navigation.animation.composable
 import com.lagradost.cloudstream3.PlayerViewModelFactory
@@ -67,6 +66,7 @@ import com.lagradost.cloudstream3.ui.details.Episode // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
+import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
 import com.lagradost.cloudstream3.ui.player.PlayerViewModel
 import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel

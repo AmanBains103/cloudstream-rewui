@@ -37,8 +37,6 @@ import coil3.request.allowHardware
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.APIHolder.getApiFromNameNull
 import com.lagradost.cloudstream3.AcraApplication // Main import
-// import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey // To be removed
-// import com.lagradost.cloudstream3.AcraApplication.Companion.setKey // To be removed
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.IDownloadableMinimum
 import com.lagradost.cloudstream3.MainActivity

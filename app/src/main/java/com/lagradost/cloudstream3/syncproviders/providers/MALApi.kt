@@ -5,9 +5,6 @@ import androidx.annotation.StringRes
 import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.AcraApplication // Added for explicit calls
-// import com.lagradost.cloudstream3.AcraApplication.Companion.getKey // Covered by AcraApplication import
-// import com.lagradost.cloudstream3.AcraApplication.Companion.openBrowser // Replaced
-// import com.lagradost.cloudstream3.AcraApplication.Companion.setKey // Covered by AcraApplication import
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ShowStatus
 import com.lagradost.cloudstream3.TvType
@@ -20,7 +17,6 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-// import com.lagradost.cloudstream3.utils.AppContextUtils.splitQuery // Replaced
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
 import java.net.URL
@@ -62,9 +58,9 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
-        AcraApplication.getKey<MalUser>(accountId, MAL_USER_KEY)?.let { user ->
+        AcraApplication.getKey<MalUser>(accountId, MAL_USER_KEY)?.let { user -> // Explicit type already provided
             return AuthAPI.LoginInfo(
-                profilePicture = user.picture,
+                profilePicture = user.picture, // Assuming MalUser has 'picture'
                 name = user.name,
                 accountIndex = accountIndex
             )
@@ -73,7 +69,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getAuth(): String? {
-        return AcraApplication.getKey(
+        return AcraApplication.getKey<String>( // Explicit type for getKey
             accountId,
             MAL_TOKEN_KEY
         )
@@ -367,7 +363,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         val request =
             "$mainUrl/v1/oauth2/authorize?response_type=code&client_id=$key&code_challenge=$codeChallenge&state=RequestID$requestId"
 
-        val context = activity ?: AcraApplication.context
+        val context = activity ?: AcraApplication.context?.get() // Use .get() for WeakReference
         context?.let {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request))
             if (activity == null) { // If using application context, add NEW_TASK flag
@@ -401,7 +397,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
                 data = mapOf(
                     "client_id" to key,
                     "grant_type" to "refresh_token",
-                    "refresh_token" to AcraApplication.getKey(
+                    "refresh_token" to AcraApplication.getKey<String>( // Explicit type for getKey
                         accountId,
                         MAL_REFRESH_TOKEN_KEY
                     )!!
@@ -514,7 +510,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     private fun getMalAnimeListCached(): Array<Data>? {
-        return AcraApplication.getKey(MAL_CACHED_LIST) as? Array<Data>
+        return AcraApplication.getKey<Array<Data>>(MAL_CACHED_LIST) // Explicit type, result is nullable
     }
 
     private suspend fun getMalAnimeListSmart(): Array<Data>? {
@@ -660,7 +656,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private suspend fun checkMalToken() {
-        if (unixTime > (AcraApplication.getKey(
+        if (unixTime > (AcraApplication.getKey<Long>( // Explicit type for getKey
                 accountId,
                 MAL_UNIXTIME_KEY
             ) ?: 0L)

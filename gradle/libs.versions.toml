@@ -1,7 +1,7 @@
 [versions]
 # Core Build and Language Versions
 kotlin = "2.0.0"
-androidGradlePlugin = "8.10.1"
+androidGradlePlugin = "8.4.0"
 composeBom = "2024.06.00"
 # SDK Versions
 compileSdk = "35"
@@ -20,7 +20,7 @@ appcompat = "1.7.0"
 biometric = "1.4.0-alpha03"
 buildkonfigGradlePlugin = "0.15.2"
 
-coil = "3.1.0" # coilCompose version will also use this
+coil = "3.0.0-alpha09" # coilCompose version will also use this
 composeMaterialIconsExtended = "1.6.7"
 
 

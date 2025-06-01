@@ -6,11 +6,6 @@ import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.AcraApplication // Main import
-// import com.lagradost.cloudstream3.AcraApplication.Companion.getKey // To be removed
-// import com.lagradost.cloudstream3.AcraApplication.Companion.getKeys // To be removed
-// import com.lagradost.cloudstream3.AcraApplication.Companion.openBrowser // To be removed
-// import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey // To be removed
-// import com.lagradost.cloudstream3.AcraApplication.Companion.setKey // To be removed
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.LoadResponse.Companion.readIdFromString
 import android.content.Intent // Added for openBrowser
@@ -918,7 +913,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         lastLoginState = BigInteger(130, SecureRandom()).toString(32)
         val url =
             "https://simkl.com/oauth/authorize?response_type=code&client_id=$CLIENT_ID&redirect_uri=$APP_STRING://${redirectUrl}&state=$lastLoginState"
-        val context = activity ?: AcraApplication.context
+        val context = activity ?: AcraApplication.context?.get() // Use .get() for WeakReference
         context?.let {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             if (activity == null) { // If using application context, add NEW_TASK flag
@@ -965,7 +960,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getSyncListCached(): AllItemsResponse? {
-        return AcraApplication.getKey(accountId, SIMKL_CACHED_LIST)
+        return AcraApplication.getKey<AllItemsResponse>(accountId, SIMKL_CACHED_LIST) // Explicit type
     }
 
     private suspend fun getSyncListSmart(): AllItemsResponse? {
