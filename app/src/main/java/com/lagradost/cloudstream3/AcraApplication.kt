@@ -5,79 +5,28 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-// import android.widget.Toast // Removed as Toast is a View system element
-// import androidx.fragment.app.Fragment // Removed
-// import androidx.fragment.app.FragmentActivity // Removed
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.lagradost.api.setContext
-// import com.lagradost.cloudstream3.mvvm.normalSafeApiCall // Might be unused after Toast removal
-// import com.lagradost.cloudstream3.mvvm.suspendSafeApiCall // Might be unused
 import com.lagradost.cloudstream3.plugins.PluginManager
-// import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR // Removed
-// import com.lagradost.cloudstream3.ui.settings.Globals.TV // Removed
-// import com.lagradost.cloudstream3.ui.settings.Globals.isLayout // Removed
-// import com.lagradost.cloudstream3.utils.AppContextUtils.openBrowser // Removed as functions are deleted
-// import com.lagradost.cloudstream3.utils.Coroutines.runOnMainThread // Might be unused after Toast removal
 import com.lagradost.cloudstream3.utils.DataStore.getKey
 import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
 import com.lagradost.cloudstream3.utils.ImageLoader
-import kotlinx.coroutines.runBlocking
 import org.acra.ACRA
 import org.acra.ReportField
 import org.acra.config.CoreConfiguration
 import org.acra.data.CrashReportData
 import org.acra.data.StringFormat
 import org.acra.ktx.initAcra
-import org.acra.sender.ReportSender
-import org.acra.sender.ReportSenderFactory
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.PrintStream
 import java.lang.ref.WeakReference
 import java.util.Locale
-import kotlin.concurrent.thread
 import kotlin.system.exitProcess
-
-class CustomReportSender : ReportSender {
-    // Sends all your crashes to google forms
-    override fun send(context: Context, errorContent: CrashReportData) {
-        /*println("Sending report")
-        val url =
-            "https://docs.google.com/forms/d/e/$id/formResponse"
-        val data = mapOf(
-            "entry.placeholder" to errorContent.toJSON()
-        )
-
-        thread { // to not run it on main thread
-            runBlocking {
-                suspendSafeApiCall {
-                    app.post(url, data = data)
-                    //println("Report response: $post")
-                }
-            }
-        }
-
-        /*runOnMainThread { // to run it on main looper
-            normalSafeApiCall {
-                // Toast.makeText(context, R.string.acra_report_toast, Toast.LENGTH_SHORT).show() // Removed
-            }
-        }*/
-    }*/
-}
-
-class CustomSenderFactory : ReportSenderFactory {
-    override fun create(context: Context, config: CoreConfiguration): ReportSender {
-        return CustomReportSender()
-    }
-
-    override fun enabled(config: CoreConfiguration): Boolean {
-        return true
-    }
-}
 
 class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
     Thread.UncaughtExceptionHandler {
@@ -104,9 +53,6 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        // if we want to initialise coil at earliest
-        // (maybe when loading an image or gif using in splash screen activity)
-        //ImageLoader.buildImageLoader(applicationContext)
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             val intent = context!!.packageManager.getLaunchIntentForPackage(context!!.packageName)
@@ -134,10 +80,6 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
             // removed this due to bug when starting the app, moved it to when it actually crashes
             //each plugin you chose above can be configured in a block like this:
-            /*toast { // Removed
-                text = getString(R.string.acra_report_toast)
-                //opening this block automatically enables the plugin.
-            }*/
         }
     }
 

@@ -16,7 +16,6 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.utils.ApkInstaller
-// import com.lagradost.cloudstream3.utils.AppContextUtils.createNotificationChannel // Replaced with direct implementation
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import kotlinx.coroutines.delay

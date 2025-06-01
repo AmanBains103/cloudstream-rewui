@@ -66,7 +66,7 @@ object VotingApi { // please do not cheat the votes lol
             }
 
     fun hasVoted(pluginUrl: String) =
-        AcraApplication.getKey("cs3-votes/${transformUrl(pluginUrl)}") ?: false
+        getKey<Boolean>("cs3-votes/${transformUrl(pluginUrl)}") ?: false
 
     fun canVote(pluginUrl: String): Boolean {
         return PluginManager.urlPlugins.contains(pluginUrl)
@@ -78,23 +78,27 @@ object VotingApi { // please do not cheat the votes lol
         voteLock.withLock {
             if (!canVote(pluginUrl)) {
                 main {
-                    Toast.makeText(context, R.string.extension_install_first, Toast.LENGTH_SHORT)
-                        .show()
+                    context?.get()?.let { ctx ->
+                        Toast.makeText(ctx, R.string.extension_install_first, Toast.LENGTH_SHORT)
+                            .show()
+                    }
                 }
                 return getVotes(pluginUrl)
             }
 
             if (hasVoted(pluginUrl)) {
                 main {
-                    Toast.makeText(context, R.string.already_voted, Toast.LENGTH_SHORT)
-                        .show()
+                    context?.get()?.let { ctx ->
+                        Toast.makeText(ctx, R.string.already_voted, Toast.LENGTH_SHORT)
+                            .show()
+                    }
                 }
                 return getVotes(pluginUrl)
             }
 
 
             if (writeVote(pluginUrl)) {
-                AcraApplication.setKey("cs3-votes/${transformUrl(pluginUrl)}", true)
+                setKey("cs3-votes/${transformUrl(pluginUrl)}", true)
                 votesCache[pluginUrl] = votesCache[pluginUrl]?.plus(1) ?: 1
             }
 
