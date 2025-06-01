@@ -69,7 +69,7 @@ data class SitePlugin(
 object RepositoryManager {
     const val ONLINE_PLUGINS_FOLDER = "Extensions"
     val PREBUILT_REPOSITORIES: Array<RepositoryData> by lazy {
-        getKey<Array<RepositoryData>>("PREBUILT_REPOSITORIES") ?: emptyArray()
+        AcraApplication.getKey<Array<RepositoryData>>("PREBUILT_REPOSITORIES") ?: emptyArray()
     }
     private val GH_REGEX = Regex("^https://raw.githubusercontent.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/(.*)$")
 
@@ -165,7 +165,7 @@ object RepositoryManager {
         repoLock.withLock {
             val currentRepos = getRepositories()
             // No duplicates
-            setKey(REPOSITORIES_KEY, (currentRepos + repository).distinctBy { it.url })
+            AcraApplication.setKey<Array<RepositoryData>>(REPOSITORIES_KEY, (currentRepos + repository).distinctBy { it.url }.toTypedArray())
         }
     }
 
@@ -176,10 +176,10 @@ object RepositoryManager {
         val extensionsDir = File(context.filesDir, ONLINE_PLUGINS_FOLDER)
 
         repoLock.withLock {
-            val currentRepos = getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
+            val currentRepos = AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
             // No duplicates
             val newRepos = currentRepos.filter { it.url != repository.url }
-            setKey(REPOSITORIES_KEY, newRepos)
+            AcraApplication.setKey<Array<RepositoryData>>(REPOSITORIES_KEY, newRepos.toTypedArray())
         }
 
         val file = File(
