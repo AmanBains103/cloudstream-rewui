@@ -49,7 +49,7 @@ class CustomReportSender : ReportSender {
         val url =
             "https://docs.google.com/forms/d/e/$id/formResponse"
         val data = mapOf(
-            "entry.$entry" to errorContent.toJSON()
+            "entry.placeholder" to errorContent.toJSON()
         )
 
         thread { // to not run it on main thread
