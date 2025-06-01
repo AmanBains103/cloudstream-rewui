@@ -9,23 +9,38 @@ plugins {
     kotlin("multiplatform")
     id("maven-publish")
     id("com.android.library")
-    id("com.codingfeline.buildkonfig")
-    id("org.jetbrains.dokka")
+    alias(libs.plugins.buildkonfig)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
 }
-
-val javaTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
 
 kotlin {
     version = "1.0.0"
-    androidTarget()
-    jvm()
+    androidTarget {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+        }
+    }
+    jvm {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+        }
+        // Optional: If you want to specify a main class for the JVM target
+        // testRuns.named("test") {
+        //     executionTask.configure {
+        //         useJUnitPlatform()
+        //     }
+        // }
+    }
 
+    // Top-level compiler options for settings common to all Kotlin compilations in this project
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
     sourceSets {
         commonMain.dependencies {
+            implementation(platform(libs.androidx.compose.bom.get()))
             implementation(libs.nicehttp) // HTTP Lib
             implementation(libs.jackson.module.kotlin) // JSON Parser
             implementation(libs.kotlinx.coroutines.core)
@@ -33,15 +48,21 @@ kotlin {
             implementation(libs.rhino) // Run JavaScript
             implementation(libs.newpipeextractor)
             implementation(libs.tmdb.java) // TMDB API v3 Wrapper Made with RetroFit
+            implementation(libs.androidx.compose.ui)
+            implementation(libs.androidx.compose.ui.tooling.preview)
+            implementation(libs.androidx.compose.foundation)
+            implementation(libs.androidx.compose.material3)
+            implementation(libs.androidx.compose.runtime)
         }
     }
 }
 
-tasks.withType<KotlinJvmCompile> {
-    compilerOptions {
-        jvmTarget.set(javaTarget)
-    }
-}
+// This is now handled by setting jvmTarget in androidTarget and jvm blocks
+// tasks.withType<KotlinJvmCompile> {
+//    compilerOptions {
+//        jvmTarget.set(javaTarget)
+//    }
+// }
 
 buildkonfig {
     packageName = "com.lagradost.api"
@@ -78,9 +99,12 @@ android {
     namespace = "com.lagradost.api"
 
     compileOptions {
-        sourceCompatibility = JavaVersion.toVersion(javaTarget.target)
-        targetCompatibility = JavaVersion.toVersion(javaTarget.target)
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // kotlinOptions block removed from here as it's incorrect for KMP's android {} block.
+    // It's configured within kotlin { androidTarget { ... } }
 
     @Suppress("UnstableApiUsage")
     testOptions {
@@ -90,6 +114,14 @@ android {
     lint {
         targetSdk = libs.versions.targetSdk.get().toInt()
     }
+
+    buildFeatures {
+        compose = true
+    }
+    // composeOptions block is removed as it's handled by the new compose compiler plugin
+    // composeOptions {
+    //     kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get() // This property was removed
+    // }
 }
 
 publishing {
