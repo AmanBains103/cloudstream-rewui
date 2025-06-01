@@ -16,7 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
+import com.google.accompanist.navigation.animation.rememberAnimatedNavController
 import com.lagradost.cloudstream3.ui.AppNavigation
 import com.lagradost.cloudstream3.ui.Screen
 import com.lagradost.cloudstream3.ui.bottomNavItems
@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CloudstreamApp() {
     CloudstreamTheme {
-        val navController = rememberNavController()
+        val navController = rememberAnimatedNavController()
         Scaffold(
             bottomBar = {
                 NavigationBar {
