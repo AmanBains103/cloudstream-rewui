@@ -43,8 +43,8 @@ private val DarkDefaultColorScheme = darkColorScheme(
     inverseOnSurface = DarkInverseOnSurface,
     inverseSurface = DarkInverseSurface,
     inversePrimary = DarkPrimaryInverse,
-    // outlineVariant = DarkOutlineVariant, // define if needed
-    // scrim = DarkScrim // define if needed
+    outlineVariant = DarkOutlineVariant,
+    scrim = DarkScrim
 )
 
 private val LightDefaultColorScheme = lightColorScheme(
@@ -74,8 +74,8 @@ private val LightDefaultColorScheme = lightColorScheme(
     inverseOnSurface = LightInverseOnSurface,
     inverseSurface = LightInverseSurface,
     inversePrimary = LightPrimaryInverse,
-    // outlineVariant = LightOutlineVariant, // define if needed
-    // scrim = LightScrim // define if needed
+    outlineVariant = LightOutlineVariant,
+    scrim = LightScrim
 )
 
 @Composable
