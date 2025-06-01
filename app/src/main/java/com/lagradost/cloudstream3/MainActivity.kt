@@ -36,13 +36,15 @@ import com.lagradost.cloudstream3.ui.Screen
 import com.lagradost.cloudstream3.ui.bottomNavItems
 import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+import android.os.Bundle // Ensure Bundle is imported
+import androidx.activity.compose.setContent
+import androidx.fragment.app.FragmentActivity // Or ComponentActivity, depending on current base
+// import com.lagradost.cloudstream3.ui.test.Material3TestScreen // Import the new test screen - REMOVED
+import com.google.android.gms.cast.framework.CastContext // Required for CastContext
 import com.google.android.gms.cast.framework.CastSession // Required for CastSession::class.java
 import com.lagradost.cloudstream3.utils.CastSessionManagerListener // Import the listener
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity() { // Or AppCompatActivity, depending on current base
     private lateinit var castContext: CastContext // Make it a class member for easy access
     private val sessionManagerListener = CastSessionManagerListener()
 
@@ -50,18 +52,26 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         castContext = CastContext.getSharedInstance(this) // Initialize CastContext early
         setContent {
-            CloudstreamApp()
+            // Material3TestScreen() // Display the test screen - REVERTED
+            CloudstreamApp() // Original App Content
         }
     }
 
     override fun onResume() {
         super.onResume()
+        // Initialize castContext before adding the listener
+        if (!::castContext.isInitialized) {
+            castContext = CastContext.getSharedInstance(this)
+        }
         castContext.sessionManager.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
     }
 
     override fun onPause() {
         super.onPause()
-        castContext.sessionManager.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+        // Ensure castContext is initialized before removing the listener
+        if (::castContext.isInitialized) {
+            castContext.sessionManager.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+        }
     }
 }
 
@@ -69,15 +79,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CloudstreamApp() {
     CloudstreamTheme {
-
-        val navController = rememberNavController()
-        val context = LocalContext.current
-        // CastContext is already initialized in MainActivity's onCreate or via remember in this composable.
-        // For accessing it here, if needed for view logic, LocalContext.current can be used to retrieve it.
-        // val castContext = remember { CastContext.getSharedInstance(context) } // This is fine too.
-
-
-        val navController = rememberAnimatedNavController()
+        val navController = rememberAnimatedNavController() // Using animated nav controller
+        // val context = LocalContext.current // Not strictly needed here if castContext is handled in MainActivity
 
         Scaffold(
             topBar = {
