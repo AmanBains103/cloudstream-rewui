@@ -172,6 +172,9 @@ dependencies {
     // TODO: Accompanist navigation animation is old, consider alternatives or remove.
     implementation("com.google.accompanist:accompanist-navigation-animation:0.32.0")
 
+    // Material Components (for older XML themes/styles if still used or by transitive dependencies)
+    implementation(libs.material)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
