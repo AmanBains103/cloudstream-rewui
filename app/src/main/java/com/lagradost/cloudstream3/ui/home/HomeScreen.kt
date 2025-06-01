@@ -20,7 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-// import androidx.compose.ui.platform.LocalContext // Removed unused import
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
@@ -32,6 +33,8 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.utils.ShowBooleanToast
 import com.lagradost.cloudstream3.ui.utils.ShowToastOnStateChange
 import android.widget.Toast // Keep for Toast.LENGTH_LONG etc.
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.lagradost.cloudstream3.HomePageList // Assuming this is the type for homeLists items
 import com.lagradost.cloudstream3.SearchResponse // Assuming this is the type for contentItem
 
@@ -176,22 +179,21 @@ fun HomeScreen(
                                                 .clickable { onContentItemClick(contentItem.id) }
                                                 .testTag("ContentItem_${contentItem.id}")
                                         ) {
-                                            Box(
+                                            AsyncImage(
+                                                model = ImageRequest.Builder(LocalContext.current)
+                                                    .data(contentItem.posterUrl)
+                                                    .crossfade(true)
+                                                    // .placeholder(R.drawable.default_cover) // Add if available
+                                                    // .error(R.drawable.default_cover)       // Add if available
+                                                    .build(),
+                                                contentDescription = contentItem.title, // Or a more descriptive string
                                                 modifier = Modifier
                                                     .height(150.dp)
                                                     .fillMaxWidth()
-                                                    .background(Color.Gray) // Placeholder color
-                                                    .testTag("ContentItem_Image_${contentItem.id}")
-                                                    .semantics { contentDescription = "Poster for ${contentItem.title}" }, // Added content description
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    // Ensure posterUrl is not null, provide fallback
-                                                    text = "Img: ${contentItem.posterUrl?.takeLast(10) ?: "N/A"}",
-                                                    color = Color.White,
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                            }
+                                                    .testTag("ContentItem_Image_${contentItem.id}"), // Keep existing testTag
+                                                contentScale = ContentScale.Crop
+                                                // Add .background(Color.Gray) if no placeholder/error drawable and want a background
+                                            )
                                             Text(
                                                 text = contentItem.title,
                                                 style = MaterialTheme.typography.labelSmall,
